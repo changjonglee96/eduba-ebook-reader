@@ -1,0 +1,192 @@
+
+.pdf-reader {
+  position: relative;
+  justify-content: flex-start;
+  align-items: center;
+  overflow: auto;
+  gap: 20px
+}
+.pdf-reader.pdf-mode-single,.pdf-reader.pdf-mode-spread {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start
+}
+.pdf-reader .pdf-page {
+  position: relative;
+  flex: none;
+  background: white;
+  box-shadow: 0 3px 12px #0003;
+  max-width: none
+}
+.pdf-reader.pdf-mode-single .pdf-page {
+  margin-inline: auto
+}
+.pdf-reader.pdf-mode-spread .pdf-page:first-of-type {
+  margin-left: auto
+}
+.pdf-reader.pdf-mode-spread .pdf-page:last-of-type {
+  margin-right: auto
+}
+.pdf-reader.pdf-mode-scroll .pdf-page {
+  margin-inline: auto
+}
+.pdf-page-surface {
+  position: absolute;
+  inset: 0
+}
+.pdf-reader canvas {
+  box-shadow: none
+}
+.pdf-page-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #b0aaa0;
+  pointer-events: none
+}
+.pdf-reader .pdf-page-number {
+  transform: none;
+  background: transparent;
+  padding: 0;
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  font: 11px system-ui;
+  color: #665e54;
+  opacity: .7;
+  margin: 0;
+  pointer-events: none
+}
+.pdf-scroll-position {
+  position: absolute;
+  right: 15px;
+  bottom: 8px;
+  background: var(--page);
+  color: var(--ink);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  pointer-events: none
+}
+.pdf-status {
+  margin: auto;
+  max-width: 340px;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px
+}
+.pdf-status input {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  margin: 12px 0
+}
+.pdf-status button {
+  padding: 8px 16px;
+  border: 1px solid #c9bfae;
+  border-radius: 7px;
+  background: var(--page);
+  color: var(--ink)
+}
+/* PDF.js text-layer geometry, scoped to PDF pages (mozilla/pdf.js, Apache-2.0). */
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  text-align: initial;
+  line-height: 1;
+  opacity: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size))
+}
+.pdf-text-layer :is(span,br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+  opacity: 1;
+  margin: 0
+}
+.pdf-text-layer > :not(.markedContent),.pdf-text-layer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv))
+}
+.pdf-text-layer .markedContent {
+  display: contents
+}
+.pdf-text-layer ::selection {
+  background: #7aa5db66
+}
+.pdf-text-layer .pdf-search-hit {
+  background: #f1ce7277
+}
+.pdf-reader.pdf-mode-scroll {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  overflow-anchor: none
+}
+
+/* PDF shows the document itself: no Reader paper sheet, shadow or spread gutter behind the pages. */
+.reading-area .book-stage.format-pdf {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0
+}
+.reading-area .book-stage.format-pdf:after {
+  display: none
+}
+
+/* Two-page PDF view drawn as an open book: the pages meet at the spine, share one outer shadow, and each
+   gets a soft fold shading toward the gutter. A lone page (first/last of the document) keeps its own shadow. */
+.pdf-reader.pdf-mode-spread .pdf-page:first-of-type:not(:last-of-type) {
+  box-shadow: -5px 6px 16px #0002;
+  border-radius: 3px 0 0 3px
+}
+.pdf-reader.pdf-mode-spread .pdf-page:last-of-type:not(:first-of-type) {
+  box-shadow: 5px 6px 16px #0002;
+  border-radius: 0 3px 3px 0
+}
+.pdf-reader.pdf-mode-spread .pdf-page:not(:only-of-type)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9%;
+  pointer-events: none;
+  z-index: 2
+}
+.pdf-reader.pdf-mode-spread .pdf-page:first-of-type:not(:last-of-type)::after {
+  right: 0;
+  background: linear-gradient(90deg,#0000 0%,#00000010 55%,#00000030 100%)
+}
+.pdf-reader.pdf-mode-spread .pdf-page:last-of-type:not(:first-of-type)::after {
+  left: 0;
+  background: linear-gradient(270deg,#0000 0%,#00000010 55%,#00000038 100%)
+}
+.pdf-reader.pdf-mode-spread .pdf-page:first-of-type:not(:last-of-type)::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  right: -1px;
+  width: 2px;
+  background: #0000001f;
+  z-index: 3;
+  pointer-events: none
+}

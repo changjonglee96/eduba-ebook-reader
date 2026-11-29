@@ -1,0 +1,261 @@
+
+.edit-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg,#e8e3d9);
+  color: var(--ink,#35302a)
+}
+.edit-toolbar {
+  height: 76px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 24px 12px 88px;
+  -webkit-app-region: drag;
+  user-select: none;
+  border-bottom: 1px solid #9b90752a
+}
+.edit-toolbar button,.edit-toolbar .segmented {
+  -webkit-app-region: no-drag
+}
+.edit-title {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px
+}
+.edit-title strong {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+.edit-title span {
+  font-size: 12px;
+  opacity: .65
+}
+.edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px
+}
+.edit-actions>button:not(.primary) {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 6px
+}
+.edit-notice {
+  font-size: 12px;
+  padding: 10px 24px;
+  opacity: .7;
+  line-height: 1.6
+}
+.edit-workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 24px;
+  padding: 0 24px 24px
+}
+.edit-toc {
+  width: 200px;
+  flex-shrink: 0;
+  overflow: auto;
+  padding: 12px 0
+}
+.edit-toc h2 {
+  font-size: 14px
+}
+.edit-toc ul {
+  list-style: none;
+  padding: 0
+}
+.edit-toc ul ul {
+  padding-left: 12px
+}
+.edit-toc button {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  font-size: 12px;
+  padding: 8px 0;
+  line-height: 1.6
+}
+.edit-paper {
+  flex: 1;
+  min-width: 0;
+  margin: 0 auto;
+  background: var(--paper,#faf7ef);
+  box-shadow: 0 4px 22px #372f2014;
+  border-radius: 4px;
+  overflow: auto
+}
+.edit-paper iframe {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent
+}
+.edit-paper>textarea {
+  display: block;
+  border: 0;
+  outline: 0;
+  resize: none;
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  line-height: inherit;
+  background: transparent;
+  color: inherit;
+  box-sizing: border-box
+}
+.edit-preview {
+  overflow-wrap: anywhere
+}
+.edit-error {
+  color: #a34a37;
+  padding: 8px 24px;
+  font-size: 13px
+}
+.edit-dialog-scrim {
+  position: absolute;
+  inset: 76px 0 0;
+  background: #342c231f;
+  display: grid;
+  place-items: center;
+  z-index: 2
+}
+.edit-dialog-scrim .book-details-panel {
+  position: static;
+  transform: none;
+  max-width: 500px
+}
+.edit-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px
+}
+.edit-dialog-actions button:not(.primary) {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 13px
+}
+.edit-mode.theme-dark {
+  background: #222423;
+  color: #e9e0d4
+}
+.edit-mode.theme-dark .edit-paper {
+  background: #30322f
+}
+.edit-mode.theme-white .edit-paper {
+  background: #ffffff
+}
+.edit-mode.theme-linen .edit-paper {
+  background: #f5efdf
+}
+.edit-mode.inline-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--page);
+  color: var(--ink)
+}
+.inline-editor .edit-toolbar {
+  height: 54px;
+  padding: 8px 14px;
+  gap: 9px;
+  background: color-mix(in srgb,var(--page),transparent 4%)
+}
+.inline-editor .edit-title strong {
+  max-width: 100%;
+  font-size: 13px
+}
+.inline-editor .edit-title span {
+  font-size: 10px
+}
+.inline-editor .edit-notice {
+  display: none
+}
+.inline-editor .edit-workspace {
+  padding: 0;
+  gap: 0
+}
+.inline-editor .edit-paper {
+  max-width: none!important;
+  width: 100%;
+  box-shadow: none;
+  border-radius: 0;
+  background: var(--page)!important
+}
+.inline-editor .edit-paper>textarea {
+  font-family: var(--reader-font),Georgia,serif;
+  font-size: var(--reader-size);
+  line-height: var(--reader-line);
+  letter-spacing: var(--reader-spacing);
+  text-align: var(--reader-align);
+  padding: var(--vertical-margin) var(--reader-margin)!important
+}
+.reader-layer.editing:not(:has(.inline-markdown-editor)) .reader-top {
+  pointer-events: none;
+  opacity: 0
+}
+.reader-layer.editing .reading-area {
+  pointer-events: none
+}
+.reader-layer.editing .inline-editor,.reader-layer.editing .inline-editor * {
+  pointer-events: auto
+}
+.edit-mode.inline-markdown-editor {
+  pointer-events: none;
+  background: transparent!important;
+  overflow: visible
+}
+.reader-layer.editing:has(.inline-markdown-editor) .reading-area {
+  pointer-events: auto
+}
+.reader-layer.editing .inline-markdown-editor,.reader-layer.editing .inline-markdown-editor * {
+  pointer-events: none
+}
+.reader-layer.editing .inline-markdown-editor .edit-dialog-scrim,.reader-layer.editing .inline-markdown-editor .edit-dialog-scrim * {
+  pointer-events: auto
+}
+.inline-markdown-editor .edit-dialog-scrim {
+  inset: 0
+}
+.reader-edit-slot {
+  display: contents
+}
+.reader-edit-status {
+  align-self: center;
+  margin-right: 4px;
+  font-size: 11px;
+  opacity: .62;
+  white-space: nowrap
+}
+.reader-edit-save {
+  width: auto!important;
+  gap: 5px;
+  padding: 0 10px!important;
+  font-size: 12px
+}
+.prose .md-live-block {
+  white-space: pre-wrap;
+  outline: none;
+  border-radius: 3px;
+  background: color-mix(in srgb,currentColor 4%,transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb,currentColor 4%,transparent);
+  cursor: text
+}

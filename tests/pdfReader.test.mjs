@@ -1,0 +1,4 @@
+import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import {spawn} from 'node:child_process';import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),root=await fs.mkdtemp(path.join(os.tmpdir(),'eduba-pdf-reader-'));
+try{for(const phase of ['read','restart'])await new Promise((resolve,reject)=>{const p=spawn(require('electron'),['tests/pdfReader.electron.cjs'],{stdio:'inherit',env:{...process.env,EDUBA_PDF_ROOT:root,EDUBA_PDF_PHASE:phase}});const timer=setTimeout(()=>{p.kill();reject(Error('PDF '+phase+' timed out'))},120000);p.on('exit',code=>{clearTimeout(timer);code?reject(Error('PDF '+phase+' failed')):resolve()});p.on('error',reject)});console.log('PDF Reader integration passed.')}
+finally{if(!process.env.EDUBA_KEEP_FIXTURES)await fs.rm(root,{recursive:true,force:true});else console.log(root)}

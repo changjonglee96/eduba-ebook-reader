@@ -1,0 +1,14 @@
+import {build} from 'esbuild';import path from 'node:path';import fs from 'node:fs';import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),check=(ok,label)=>{if(!ok)throw Error(label)};
+const out=path.resolve('node_modules/.cache/plaintext-test.cjs');fs.mkdirSync(path.dirname(out),{recursive:true});
+await build({entryPoints:['src/renderer/plainText.ts'],bundle:true,platform:'node',format:'cjs',outfile:out,logLevel:'silent'});
+const {plainTextToHtml}=require(out);
+const wrapped=Array.from({length:3},(_,p)=>Array.from({length:6},(_,i)=>`이 문장은 고정 폭으로 끊어 쓴 텍스트의 ${p}-${i}번째 줄입니다 ok`).join('\n')+'\n짧은 끝줄').join('\n\n');
+const html=plainTextToHtml(wrapped);
+check(!html.includes('<br>')&&(html.match(/<p>/g)||[]).length===3&&html.includes('줄입니다 ok 이 문장은'),'Hard-wrapped Korean text reflows into paragraphs with spaces');
+const poem='Roses are red\nViolets are blue\nShort lines here\nStay as they are\nOne more line\nAnd the end';
+check(plainTextToHtml(poem).includes('<br>'),'Short deliberate lines keep their breaks');
+const cjk=Array.from({length:6},(_,i)=>'甲乙丙丁戊己'[i]+'这是一个用于测试的固定宽度的中文文本行这是一个用于测试的').join('\n');
+check(!plainTextToHtml(cjk).includes('的 ')&&!plainTextToHtml(cjk).includes('<br>'),'Chinese lines join without spaces');
+check(plainTextToHtml('a < b & c').includes('a &lt; b &amp; c'),'Text is escaped');
+console.log('PASS: plain-text reflow for hard-wrapped files, kept breaks for short lines, CJK joining, escaping');

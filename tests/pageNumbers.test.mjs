@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const {outputFiles}=await build({entryPoints:['src/renderer/pageNumbers.ts'],bundle:true,platform:'node',format:'esm',write:false});
+const {reliablePrintedTotal,printedPageAt}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const markers=labels=>labels.map((label,index)=>({label,cfi:String(index),href:'c.xhtml#p'+index,spineIndex:0}));
+const sequence=Array.from({length:152},(_,i)=>String(150+i));
+const pages=markers(sequence);
+assert.equal(reliablePrintedTotal(pages),'301');
+assert.equal(printedPageAt('0',pages,(a,b)=>Number(a)-Number(b)).label+'/'+reliablePrintedTotal(pages),'150/301');
+assert.equal(reliablePrintedTotal(markers(['1','2','3'])),'3');
+assert.equal(reliablePrintedTotal(markers(['150','151','152'])),'152');
+assert.equal(reliablePrintedTotal(markers(['301'])),'301');
+assert.equal(reliablePrintedTotal(markers(['iii','iv','1','2','87','91','578'])),'578');
+assert.equal(reliablePrintedTotal(markers(['47','48','70','72'])),'72');
+assert.equal(reliablePrintedTotal(markers(['150','151','151'])),'151');
+assert.equal(reliablePrintedTotal(markers(['13','14','552','ix','xiv'])),'552');
+for(const labels of [[],['xii','xiii'],['150','151','ix','1'], ['152','151'],['A-1','A-2'],['9007199254740992'],['0','1']])assert.equal(reliablePrintedTotal(markers(labels)),undefined,JSON.stringify(labels));
+console.log('PASS: last mapped printed page with gaps and Roman front/back matter; reset/invalid numbering safety');
