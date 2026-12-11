@@ -6,20 +6,6 @@ Eduba Ebook Reader is a local-first macOS ebook reader with a paper-like reading
 
 **[Download 3.0.0 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.0/Eduba-Ebook-Reader-3.0.0-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
 
-## Screenshots
-
-The screenshots use original sample text and a demonstration library.
-
-| Library | Two-page view |
-| --- | --- |
-| [![Library with sample books](docs/native-library.png)](docs/native-library.png) | [![Facing pages with original sample prose](docs/native-facing-pages.png)](docs/native-facing-pages.png) |
-| **Reading Settings** | **Table of Contents** |
-| [![Reader with type and layout controls](docs/native-layout-settings.png)](docs/native-layout-settings.png) | [![Reader with chapter navigation](docs/native-contents.png)](docs/native-contents.png) |
-
-### Folder bookshelves
-
-![Four folder bookshelves showing 0, 4, 12, and 24 books](docs/native-folders.png)
-
 ## Install and move an existing library
 
 Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.0 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
@@ -33,15 +19,43 @@ On first launch, the app copies an existing Electron library into its own storag
 - Enter a page number in the toolbar field beside Search and press **Return**. You can also use the table of contents, in-book search, or the Highlights and Notes panel. The app resumes from your saved reading position when you reopen a book.
 - Each tab can hold a separate book and reading position. Use the tab strip or keyboard shortcuts to switch between open books. Select text to show the highlight and note menu. In supported EPUBs, click a footnote marker to read the note in place.
 
+### Screenshots
+
+The three reading modes below show the same original sample story, *The Orchard*.
+
+#### Single Page
+
+![Single Page view with one centered page and its page number](docs/native-single-page.png)
+
+#### Two Pages
+
+![Two Pages view with facing pages and individual page numbers](docs/native-facing-pages.png)
+
+#### Scroll
+
+![Scroll view with a continuous reading column and page and chapter information in the right margin](docs/native-scroll.png)
+
+#### Table of Contents
+
+![The table of contents open beside the reader](docs/native-contents.png)
+
 ## Customize the page
 
 Adjust Korean and Latin fonts, font size, line height, letter spacing, paragraph spacing, and alignment for reflowable books. Page width, height and margins are adjustable where supported. Each mode remembers its layout independently. **Fill Width** and **Fill Height** follow the window size; turning them off restores the corresponding manual setting. Choose Paper, White, Linen, or Dark, or change the backdrop separately. **Set as Default** saves preferences on your Mac. PDFs keep their fixed layout and offer zoom and fit controls.
+
+![Reading Settings with typography, theme, and page size controls](docs/native-layout-settings.png)
 
 ## Library, editing, and export
 
 Import EPUB, PDF, Markdown or TXT with the file picker or by dropping files from Finder. MOBI imports are converted to EPUB. Organize books in folders, switch between grid and list views, mark books as finished, and edit their library title and author. You can reveal, share, export, or drag books out to Finder.
 
+![Library grid with sample books](docs/native-library.png)
+
+### Folder bookshelves
+
 In grid view, each folder looks like a small bookshelf. As you add or remove books, the illustrated spines change to match the folder’s book count, filling the shelves from the bottom up. The illustration shows up to 24 spines, and the label underneath shows the actual book count.
+
+![Four folder bookshelves showing 0, 4, 12, and 24 books](docs/native-folders.png)
 
 Edit EPUB content as a new library copy. Markdown and TXT support in-place editing. Use the Library’s book settings to export supported documents to PDF and choose the paper size and font size. Supported EPUB exports can include highlights and notes.
 
