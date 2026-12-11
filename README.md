@@ -1,35 +1,109 @@
-# Eduba Reader
+# Eduba Ebook Reader
 
-<img src="assets/Eduba-Reader-App-Icon-1024.png" alt="Eduba Reader app icon" width="100">
+<img src="assets/Eduba-Ebook-Reader-Icon.png" alt="Eduba Ebook Reader bookshelf app icon" width="112">
 
-Eduba Reader is a local-first ebook reader for macOS, with a paper-like reading layout and a library you can organize with folders.
+Eduba Ebook Reader is a local-first macOS ebook reader with a paper-like reading surface, a folder-based library, and optional sync between Macs. Version 3 uses Swift and AppKit for the macOS app and WKWebView for reading.
 
-**[Download Eduba Reader for Apple Silicon](https://github.com/changjonglee96/eduba-reader/releases/latest/download/Eduba-Reader-2.0.6-arm64-adhoc.dmg)**
+**[Download 3.0.0 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.0/Eduba-Ebook-Reader-3.0.0-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
 
-Open the DMG and drag Eduba Reader into Applications. This build is ad-hoc signed and has not been notarized by Apple.
+## Screenshots
 
-## Reading modes
+The screenshots use original sample text and a demonstration library.
 
-Open **Reading Settings** to switch between three layouts.
+| Library | Two-page view |
+| --- | --- |
+| [![Library with sample books](docs/native-library.png)](docs/native-library.png) | [![Facing pages with original sample prose](docs/native-facing-pages.png)](docs/native-facing-pages.png) |
+| **Reading Settings** | **Table of Contents** |
+| [![Reader with type and layout controls](docs/native-layout-settings.png)](docs/native-layout-settings.png) | [![Reader with chapter navigation](docs/native-contents.png)](docs/native-contents.png) |
 
-- **Single Page** shows one page at a time. Use the arrow keys to turn pages.
-- **Two Pages** shows facing pages side by side, like an open book.
-- **Scroll** lets you read vertically through chapters in one continuous view. Page and chapter information appears beside the text when the right margin has enough room.
+## Install and move an existing library
 
-![Eduba Reader showing two facing pages and the Reading Settings panel](docs/reading-settings.png)
+Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.0 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
+
+On first launch, the app copies an existing Electron library into its own storage. Books, folders, highlights, notes, and reading positions come across. The original library and **Eduba Reader 2.0.6** remain available. Sync starts disabled in the new app. Review the copied library before enabling sync.
+
+## Read and navigate
+
+- Choose **Single Page**, **Two Pages**, or **Scroll** in Reading Settings. Paged views use the arrow keys to turn pages. Scroll reads continuously through the chapters.
+- EPUBs with publisher-supplied page numbers show those labels, including Roman numerals or a sequence beginning above 1. When the final printed number is available, the footer can show a range position such as `150/301`. Other EPUBs show virtual pages calculated from your current reading layout. Facing pages have individual numbers, and Scroll shows page and chapter information when the right margin is wide enough.
+- Enter a page number in the toolbar field beside Search and press **Return**. You can also use the table of contents, in-book search, or the Highlights and Notes panel. The app resumes from your saved reading position when you reopen a book.
+- Each tab can hold a separate book and reading position. Use the tab strip or keyboard shortcuts to switch between open books. Select text to show the highlight and note menu. In supported EPUBs, click a footnote marker to read the note in place.
 
 ## Customize the page
 
-For reflowable books, adjust the font size, line height, letter spacing, paragraph spacing and text alignment. Choose Korean and Latin fonts separately. Adjust the **left and right margins** to change the space around the text, and set the **page width and height** to fit your reading window. Each reading mode remembers its own layout. Scroll has adjustable width, while the paged modes also offer adjustable height and vertical margins.
+Adjust Korean and Latin fonts, font size, line height, letter spacing, paragraph spacing, and alignment for reflowable books. Page width, height and margins are adjustable where supported. Each mode remembers its layout independently. **Fill Width** and **Fill Height** follow the window size; turning them off restores the corresponding manual setting. Choose Paper, White, Linen, or Dark, or change the backdrop separately. **Set as Default** saves preferences on your Mac. PDFs keep their fixed layout and offer zoom and fit controls.
 
-Choose a paper, white, linen or dark theme and a default or black backdrop. Use **Set as Default** to save the current mode’s page settings, theme and backdrop on your Mac. PDFs keep their original layout and offer zoom and page-fitting controls.
+## Library, editing, and export
 
-## Library and reading tools
+Import EPUB, PDF, Markdown or TXT with the file picker or by dropping files from Finder. MOBI imports are converted to EPUB. Organize books in folders, switch between grid and list views, mark books as finished, and edit their library title and author. You can reveal, share, export, or drag books out to Finder.
 
-- Read EPUB, PDF, Markdown and TXT. MOBI imports are converted to EPUB.
-- Search within books, browse the table of contents, and use highlights, notes and footnote popups in supported formats.
-- Organize your library with folders, track completed books, and export books or PDFs.
-- Optionally sync books, reading positions and annotations through a folder you choose. Reading preferences stay on each Mac.
-- Use the interface in Korean or English.
+Edit EPUB content as a new library copy. Markdown and TXT support in-place editing. Use the Library’s book settings to export supported documents to PDF and choose the paper size and font size. Supported EPUB exports can include highlights and notes.
 
-To build from source on macOS with Node.js 22 or later, run `npm install`, `npm run build`, then `npm start`. See [macOS packaging](docs/MACOS_SIGNING.md) for signing and verification.
+## Sync and language
+
+Open the gear menu at the top right of the Library. Choose Korean or English and, if desired, point each Mac at the same synced folder. Sync can carry reading locations, annotations, and library metadata. Enable book-file sync to include the books themselves. Page layout and **Set as Default** preferences stay on each Mac.
+
+Version 3.0.0 was built before the repository rename. Use [GitHub Releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) to check for newer versions from this build. This checkout contains the legacy Electron source. The native 3.0.0 installer is attached to the release.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| ← / ↑, → / ↓ | Previous/next page in paged views, or move in Scroll. Focused search or annotation results use arrows for result navigation. |
+| ⌘T | Open a new tab |
+| ⌘1–⌘9 | Switch to a numbered tab |
+| ⌘W | Close the open book, or close its tab from the Library |
+| ⌘F | Search the current book |
+| ⌘G / ⇧⌘G | Next / previous search result |
+| ⌘+ or ⌘= / ⌘− | Increase / decrease reading font size |
+| ⌘0 | Reset reading font size |
+| Esc | Dismiss a footnote or close open reader controls |
+
+---
+
+## 한국어
+
+Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리하는 서재, Mac 간 선택적 동기화를 제공하는 로컬 중심 전자책 앱입니다. 3.0.0은 macOS 앱을 Swift와 AppKit으로 구성하고, 본문을 WKWebView로 표시합니다.
+
+### 설치와 서재 이전
+
+[Apple Silicon용 3.0.0 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.0/Eduba-Ebook-Reader-3.0.0-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
+
+처음 실행하면 기존 Electron 서재의 책, 폴더, 하이라이트, 메모, 읽던 위치가 별도 저장소에 복사됩니다. 원본 서재와 **Eduba Reader 2.0.6**도 계속 사용할 수 있습니다. 새 앱에서는 동기화가 꺼진 상태로 시작합니다. 복사된 서재를 확인한 뒤 필요하면 켜세요.
+
+### 읽기와 이동
+
+- 읽기 설정에서 **한 페이지**, **두 페이지**, **스크롤**을 선택합니다. 페이지 보기에서는 화살표로 넘기고, 스크롤에서는 장을 이어 읽을 수 있습니다.
+- EPUB에 출판본 페이지 정보가 있으면 로마 숫자나 1이 아닌 시작 번호를 그대로 표시합니다. 마지막 인쇄 페이지 번호를 확인할 수 있으면 `150/301`처럼 표시합니다. 원본 페이지 정보가 없는 EPUB에는 현재 레이아웃 기준 가상 페이지 번호가 나옵니다. 두 페이지 보기에서는 양쪽에 개별 번호가 표시되며, 스크롤에서는 오른쪽 여백이 충분할 때 페이지 정보와 목차 제목이 보입니다.
+- 상단 검색 아이콘 옆 입력칸에 페이지 번호를 쓰고 **Return**을 누르면 이동합니다. 목차, 책 안에서 검색, 하이라이트·메모 목록으로도 이동할 수 있습니다. 책을 다시 열면 읽던 위치를 복원합니다.
+- 탭마다 다른 책을 열어 둘 수 있습니다. 탭 표시줄이나 단축키로 전환하세요. 본문을 선택하면 하이라이트와 메모 메뉴가 열립니다. 지원되는 EPUB에서는 각주 번호를 눌러 현재 위치에서 각주를 읽을 수 있습니다.
+
+### 읽기 화면 조절
+
+리플로우 문서는 한글·영문 글꼴, 글자 크기, 줄 간격, 자간, 문단 간격, 정렬을 조절할 수 있습니다. 모드에서 지원하는 내용 너비·높이와 여백을 조절할 수 있고 모드별로 값이 기억됩니다. **너비/높이 꽉 차게**는 창 크기를 따라가며 해제하면 이전 수동 값으로 돌아옵니다. 종이, 흰색, 린넨, 어두운 테마와 별도의 배경을 선택할 수 있습니다. **기본으로 설정**은 현재 Mac에 저장됩니다. PDF는 원본 페이지 형식을 유지하며 확대와 맞춤 보기를 지원합니다.
+
+### 서재, 편집, 내보내기
+
+EPUB, PDF, Markdown, TXT는 파일 선택 창이나 Finder에서 끌어다 놓아 가져올 수 있습니다. MOBI는 EPUB으로 변환해 가져옵니다. 폴더, 격자·목록 보기, 다 읽음 표시를 지원하고 서재에서 책 제목과 저자를 수정할 수 있습니다. 파일을 공유하거나 Finder에 표시하고, 내보내거나 Finder로 끌어낼 수 있습니다.
+
+EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown과 TXT는 현재 파일에 저장할 수 있습니다. 서재의 책 설정에서 지원되는 문서를 PDF로 내보낼 때 용지와 글자 크기를 선택할 수 있습니다. 지원되는 EPUB 내보내기에는 하이라이트와 메모를 포함할 수 있습니다.
+
+### 동기화와 언어
+
+서재 오른쪽 위 톱니바퀴에서 한국어 또는 영어를 선택하고, 필요하면 여러 Mac에 같은 동기화 폴더를 지정하세요. 읽던 위치, 하이라이트·메모, 서재 정보를 동기화할 수 있습니다. 책 파일도 함께 옮기려면 책 파일 동기화를 켜세요. 페이지 레이아웃과 **기본으로 설정** 값은 각 Mac에 저장됩니다.
+
+3.0.0은 저장소 이름 변경 전에 빌드되었습니다. 이 버전에서는 [GitHub Releases](https://github.com/changjonglee96/eduba-ebook-reader/releases)에서 새 버전을 확인하세요. 공개 저장소의 소스는 기존 Electron 버전이며 네이티브 3.0.0 설치 파일은 릴리스에 첨부되어 있습니다.
+
+### 단축키
+
+| 단축키 | 동작 |
+| --- | --- |
+| ← / ↑, → / ↓ | 페이지 보기에서 이전·다음 페이지, 스크롤 보기에서 화면 이동. 검색·하이라이트 목록에 초점이 있으면 결과 사이를 이동합니다. |
+| ⌘T | 새 탭 |
+| ⌘1–⌘9 | 번호로 탭 전환 |
+| ⌘W | 열린 책 닫기. 서재에서는 해당 탭 닫기 |
+| ⌘F | 현재 책에서 검색 |
+| ⌘G / ⇧⌘G | 다음 / 이전 검색 결과 |
+| ⌘+ 또는 ⌘= / ⌘− | 글자 크기 키우기 / 줄이기 |
+| ⌘0 | 글자 크기 초기화 |
+| Esc | 각주 팝업 또는 열린 읽기 메뉴 닫기 |
