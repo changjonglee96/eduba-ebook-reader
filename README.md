@@ -16,6 +16,10 @@ The screenshots use original sample text and a demonstration library.
 | **Reading Settings** | **Table of Contents** |
 | [![Reader with type and layout controls](docs/native-layout-settings.png)](docs/native-layout-settings.png) | [![Reader with chapter navigation](docs/native-contents.png)](docs/native-contents.png) |
 
+### Folder bookshelves
+
+![Four folder bookshelves showing 0, 4, 12, and 24 books](docs/native-folders.png)
+
 ## Install and move an existing library
 
 Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.0 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
@@ -36,6 +40,8 @@ Adjust Korean and Latin fonts, font size, line height, letter spacing, paragraph
 ## Library, editing, and export
 
 Import EPUB, PDF, Markdown or TXT with the file picker or by dropping files from Finder. MOBI imports are converted to EPUB. Organize books in folders, switch between grid and list views, mark books as finished, and edit their library title and author. You can reveal, share, export, or drag books out to Finder.
+
+In grid view, each folder looks like a small bookshelf. As you add or remove books, the illustrated spines change to match the folder’s book count, filling the shelves from the bottom up. The illustration shows up to 24 spines, and the label underneath shows the actual book count.
 
 Edit EPUB content as a new library copy. Markdown and TXT support in-place editing. Use the Library’s book settings to export supported documents to PDF and choose the paper size and font size. Supported EPUB exports can include highlights and notes.
 
@@ -85,6 +91,8 @@ Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리
 ### 서재, 편집, 내보내기
 
 EPUB, PDF, Markdown, TXT는 파일 선택 창이나 Finder에서 끌어다 놓아 가져올 수 있습니다. MOBI는 EPUB으로 변환해 가져옵니다. 폴더, 격자·목록 보기, 다 읽음 표시를 지원하고 서재에서 책 제목과 저자를 수정할 수 있습니다. 파일을 공유하거나 Finder에 표시하고, 내보내거나 Finder로 끌어낼 수 있습니다.
+
+격자 보기에서 폴더는 작은 책장으로 표시됩니다. 폴더에 책을 넣거나 빼면 책장에 보이는 책등의 개수도 바뀌며, 아래 선반부터 채워집니다. 그림에는 책등이 최대 24개까지 보이고, 책장 아래에는 실제 책 수가 표시됩니다.
 
 EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown과 TXT는 현재 파일에 저장할 수 있습니다. 서재의 책 설정에서 지원되는 문서를 PDF로 내보낼 때 용지와 글자 크기를 선택할 수 있습니다. 지원되는 EPUB 내보내기에는 하이라이트와 메모를 포함할 수 있습니다.
 
