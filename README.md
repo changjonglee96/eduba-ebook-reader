@@ -10,6 +10,14 @@ Eduba Ebook Reader is a local-first macOS ebook reader with a paper-like reading
 
 Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.0 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
 
+**First launch on macOS.** Because this build is not notarized, macOS may block it the first time you try to open it. If you downloaded it from this official GitHub release:
+
+1. Copy **Eduba Ebook Reader** to **Applications**, then try opening it from there. Dismiss the warning.
+2. Go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to Eduba Ebook Reader.
+3. Confirm **Open** or **Open Anyway** when prompted. macOS remembers this choice for the app.
+
+See [Apple’s first-open instructions](https://support.apple.com/en-us/102445).
+
 On first launch, the app copies an existing Electron library into its own storage. Books, folders, highlights, notes, and reading positions come across. The original library and **Eduba Reader 2.0.6** remain available. Sync starts disabled in the new app. Review the copied library before enabling sync.
 
 ## Read and navigate
@@ -88,6 +96,14 @@ Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리
 ### 설치와 서재 이전
 
 [Apple Silicon용 3.0.0 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.0/Eduba-Ebook-Reader-3.0.0-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
+
+**macOS에서 처음 열기.** Apple 공증이 적용되지 않아 처음 실행할 때 macOS가 앱을 차단할 수 있습니다. 이 GitHub 공식 릴리스에서 내려받은 경우 아래 순서로 여세요.
+
+1. **Eduba Ebook Reader**를 **응용 프로그램**에 복사한 뒤, 해당 폴더에서 앱을 한 번 열어 보고 경고창을 닫습니다.
+2. **시스템 설정 → 개인정보 보호 및 보안**에서 **보안** 항목까지 내려가 Eduba Ebook Reader 옆의 **그래도 열기**를 누릅니다.
+3. 확인 창에서 **열기** 또는 **그래도 열기**를 눌러 승인합니다. 이후에는 같은 앱을 평소처럼 열 수 있습니다.
+
+[Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)를 참고하세요.
 
 처음 실행하면 기존 Electron 서재의 책, 폴더, 하이라이트, 메모, 읽던 위치가 별도 저장소에 복사됩니다. 원본 서재와 **Eduba Reader 2.0.6**도 계속 사용할 수 있습니다. 새 앱에서는 동기화가 꺼진 상태로 시작합니다. 복사된 서재를 확인한 뒤 필요하면 켜세요.
 
