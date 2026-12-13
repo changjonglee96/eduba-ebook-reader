@@ -4,11 +4,11 @@
 
 Eduba Ebook Reader is a local-first macOS ebook reader with a paper-like reading surface, a folder-based library, and optional sync between Macs. Version 3 uses Swift and AppKit for the macOS app and WKWebView for reading.
 
-**[Download 3.0.0 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.0/Eduba-Ebook-Reader-3.0.0-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
+**[Download 3.0.1 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.1/Eduba-Ebook-Reader-3.0.1-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
 
 ## Install and move an existing library
 
-Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.0 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
+Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.1 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
 
 **First launch on macOS.** Because this build is not notarized, macOS may block it the first time you try to open it. If you downloaded it from this official GitHub release:
 
@@ -71,7 +71,7 @@ Edit EPUB content as a new library copy. Markdown and TXT support in-place editi
 
 Open the gear menu at the top right of the Library. Choose Korean or English and, if desired, point each Mac at the same synced folder. Sync can carry reading locations, annotations, and library metadata. Enable book-file sync to include the books themselves. Page layout and **Set as Default** preferences stay on each Mac.
 
-Version 3.0.0 was built before the repository rename. Use [GitHub Releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) to check for newer versions from this build. This checkout contains the legacy Electron source. The native 3.0.0 installer is attached to the release.
+**Updating from 3.0.0?** Download [3.0.1](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.1) manually. The repository rename prevents 3.0.0 from recognizing the new release. Version 3.0.1 checks the current address. This checkout contains the legacy Electron source.
 
 ## Keyboard shortcuts
 
@@ -95,7 +95,7 @@ Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리
 
 ### 설치와 서재 이전
 
-[Apple Silicon용 3.0.0 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.0/Eduba-Ebook-Reader-3.0.0-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
+[Apple Silicon용 3.0.1 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.1/Eduba-Ebook-Reader-3.0.1-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
 
 **macOS에서 처음 열기.** Apple 공증이 적용되지 않아 처음 실행할 때 macOS가 앱을 차단할 수 있습니다. 이 GitHub 공식 릴리스에서 내려받은 경우 아래 순서로 여세요.
 
@@ -130,7 +130,7 @@ EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown�
 
 서재 오른쪽 위 톱니바퀴에서 한국어 또는 영어를 선택하고, 필요하면 여러 Mac에 같은 동기화 폴더를 지정하세요. 읽던 위치, 하이라이트·메모, 서재 정보를 동기화할 수 있습니다. 책 파일도 함께 옮기려면 책 파일 동기화를 켜세요. 페이지 레이아웃과 **기본으로 설정** 값은 각 Mac에 저장됩니다.
 
-3.0.0은 저장소 이름 변경 전에 빌드되었습니다. 이 버전에서는 [GitHub Releases](https://github.com/changjonglee96/eduba-ebook-reader/releases)에서 새 버전을 확인하세요. 공개 저장소의 소스는 기존 Electron 버전이며 네이티브 3.0.0 설치 파일은 릴리스에 첨부되어 있습니다.
+**3.0.0 사용자는 [3.0.1](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.1)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다. 공개 저장소의 소스는 기존 Electron 버전입니다.
 
 ### 단축키
 
