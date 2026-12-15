@@ -4,11 +4,11 @@
 
 Eduba Ebook Reader is a local-first macOS ebook reader with a paper-like reading surface, a folder-based library, and optional sync between Macs. Version 3 uses Swift and AppKit for the macOS app and WKWebView for reading.
 
-**[Download 3.0.1 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.1/Eduba-Ebook-Reader-3.0.1-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
+**[Download 3.0.2 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.2/Eduba-Ebook-Reader-3.0.2-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
 
 ## Install and move an existing library
 
-Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.1 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
+Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.2 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
 
 **First launch on macOS.** Because this build is not notarized, macOS may block it the first time you try to open it. If you downloaded it from this official GitHub release:
 
@@ -26,6 +26,11 @@ On first launch, the app copies an existing Electron library into its own storag
 - EPUBs with publisher-supplied page numbers show those labels, including Roman numerals or a sequence beginning above 1. When the final printed number is available, the footer can show a range position such as `150/301`. Other EPUBs show virtual pages calculated from your current reading layout. Facing pages have individual numbers, and Scroll shows page and chapter information when the right margin is wide enough.
 - Enter a page number in the toolbar field beside Search and press **Return**. You can also use the table of contents, in-book search, or the Highlights and Notes panel. The app resumes from your saved reading position when you reopen a book.
 - Each tab can hold a separate book and reading position. Use the tab strip or keyboard shortcuts to switch between open books. Select text to show the highlight and note menu. In supported EPUBs, click a footnote marker to read the note in place.
+- In an EPUB or PDF with a table of contents, use the arrow beside a heading to expand that section. The button beside **Table of Contents** expands or collapses the whole list. Eduba remembers this choice for each book.
+
+### Preview EPUBs in Finder
+
+Select an EPUB in Finder and press **Space**. Read on a paper-colored background and click the table of contents on the right to jump to a chapter or subsection. Use the arrows below the text to move between sections, including those without a contents entry. The counter tracks sections in reading order. The preview shows text and the cover when available. Open the book in Eduba for the original layout and illustrations. A second extension supplies Finder cover thumbnails. If there is no declared cover, it looks for a suitable image near the start of the book. macOS chooses which extension handles each request. Apple Books may supply the thumbnail even when Eduba shows the preview.
 
 ### Screenshots
 
@@ -71,7 +76,7 @@ Edit EPUB content as a new library copy. Markdown and TXT support in-place editi
 
 Open the gear menu at the top right of the Library. Choose Korean or English and, if desired, point each Mac at the same synced folder. Sync can carry reading locations, annotations, and library metadata. Enable book-file sync to include the books themselves. Page layout and **Set as Default** preferences stay on each Mac.
 
-**Updating from 3.0.0?** Download [3.0.1](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.1) manually. The repository rename prevents 3.0.0 from recognizing the new release. Version 3.0.1 checks the current address. This checkout contains the legacy Electron source.
+**Updating from 3.0.0?** Download [3.0.2](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.2) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address. This checkout contains the legacy Electron source.
 
 ## Keyboard shortcuts
 
@@ -79,12 +84,14 @@ Open the gear menu at the top right of the Library. Choose Korean or English and
 | --- | --- |
 | ← / ↑, → / ↓ | Previous/next page in paged views, or move in Scroll. Focused search or annotation results use arrows for result navigation. |
 | ⌘T | Open a new tab |
-| ⌘1–⌘9 | Switch to a numbered tab |
+| ⌘1–⌘9 | Switch to a numbered tab (PDF shortcuts below take priority) |
+| ⌘1 / ⌘2 / ⌘3 in PDF | Single Page / Two Pages / Scroll |
+| ⌘0 / ⌘9 in PDF | Fit height / fit width |
 | ⌘W | Close the open book, or close its tab from the Library |
 | ⌘F | Search the current book |
 | ⌘G / ⇧⌘G | Next / previous search result |
-| ⌘+ or ⌘= / ⌘− | Increase / decrease reading font size |
-| ⌘0 | Reset reading font size |
+| ⌘+ or ⌘= / ⌘− | Adjust text size or zoom a PDF |
+| ⌘0 outside PDFs | Reset reading font size |
 | Esc | Dismiss a footnote or close open reader controls |
 
 ---
@@ -95,7 +102,7 @@ Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리
 
 ### 설치와 서재 이전
 
-[Apple Silicon용 3.0.1 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.1/Eduba-Ebook-Reader-3.0.1-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
+[Apple Silicon용 3.0.2 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.2/Eduba-Ebook-Reader-3.0.2-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
 
 **macOS에서 처음 열기.** Apple 공증이 적용되지 않아 처음 실행할 때 macOS가 앱을 차단할 수 있습니다. 이 GitHub 공식 릴리스에서 내려받은 경우 아래 순서로 여세요.
 
@@ -113,6 +120,11 @@ Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리
 - EPUB에 출판본 페이지 정보가 있으면 로마 숫자나 1이 아닌 시작 번호를 그대로 표시합니다. 마지막 인쇄 페이지 번호를 확인할 수 있으면 `150/301`처럼 표시합니다. 원본 페이지 정보가 없는 EPUB에는 현재 레이아웃 기준 가상 페이지 번호가 나옵니다. 두 페이지 보기에서는 양쪽에 개별 번호가 표시되며, 스크롤에서는 오른쪽 여백이 충분할 때 페이지 정보와 목차 제목이 보입니다.
 - 상단 검색 아이콘 옆 입력칸에 페이지 번호를 쓰고 **Return**을 누르면 이동합니다. 목차, 책 안에서 검색, 하이라이트·메모 목록으로도 이동할 수 있습니다. 책을 다시 열면 읽던 위치를 복원합니다.
 - 탭마다 다른 책을 열어 둘 수 있습니다. 탭 표시줄이나 단축키로 전환하세요. 본문을 선택하면 하이라이트와 메모 메뉴가 열립니다. 지원되는 EPUB에서는 각주 번호를 눌러 현재 위치에서 각주를 읽을 수 있습니다.
+- 목차가 있는 EPUB과 PDF에서는 항목 옆 화살표로 하위 목차를 펼치거나 접습니다. **목차** 제목 옆 버튼으로 전체 목록을 펼치거나 접을 수 있습니다. 책마다 마지막 상태를 기억합니다.
+
+### Finder에서 EPUB 미리보기
+
+Finder에서 EPUB을 선택하고 **스페이스바**를 누르세요. 종이색 화면 오른쪽의 목차를 클릭하면 장이나 세부 항목으로 이동합니다. 본문 아래 화살표로 목차에 없는 부분까지 차례로 읽을 수 있습니다. 하단 숫자는 본문 문서의 순서와 전체 문서 수입니다. 미리보기는 텍스트와 표지 중심이며 원래 서식과 삽화는 앱에서 확인하세요. 별도의 확장 기능이 Finder용 표지 썸네일을 제공합니다. 표지가 지정되지 않은 책은 앞부분에서 적절한 이미지를 찾습니다. macOS가 요청마다 사용할 확장 기능을 선택하므로 미리보기를 Eduba가 표시하더라도 썸네일은 Apple Books가 제공할 수 있습니다.
 
 ### 읽기 화면 조절
 
@@ -130,7 +142,7 @@ EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown�
 
 서재 오른쪽 위 톱니바퀴에서 한국어 또는 영어를 선택하고, 필요하면 여러 Mac에 같은 동기화 폴더를 지정하세요. 읽던 위치, 하이라이트·메모, 서재 정보를 동기화할 수 있습니다. 책 파일도 함께 옮기려면 책 파일 동기화를 켜세요. 페이지 레이아웃과 **기본으로 설정** 값은 각 Mac에 저장됩니다.
 
-**3.0.0 사용자는 [3.0.1](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.1)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다. 공개 저장소의 소스는 기존 Electron 버전입니다.
+**3.0.0 사용자는 [3.0.2](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.2)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다. 공개 저장소의 소스는 기존 Electron 버전입니다.
 
 ### 단축키
 
@@ -138,10 +150,12 @@ EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown�
 | --- | --- |
 | ← / ↑, → / ↓ | 페이지 보기에서 이전·다음 페이지, 스크롤 보기에서 화면 이동. 검색·하이라이트 목록에 초점이 있으면 결과 사이를 이동합니다. |
 | ⌘T | 새 탭 |
-| ⌘1–⌘9 | 번호로 탭 전환 |
+| ⌘1–⌘9 | 번호로 탭 전환 (PDF에서는 아래 단축키 우선) |
+| PDF에서 ⌘1 / ⌘2 / ⌘3 | 한 페이지 / 두 페이지 / 스크롤 |
+| PDF에서 ⌘0 / ⌘9 | 높이에 맞추기 / 너비에 맞추기 |
 | ⌘W | 열린 책 닫기. 서재에서는 해당 탭 닫기 |
 | ⌘F | 현재 책에서 검색 |
 | ⌘G / ⇧⌘G | 다음 / 이전 검색 결과 |
-| ⌘+ 또는 ⌘= / ⌘− | 글자 크기 키우기 / 줄이기 |
-| ⌘0 | 글자 크기 초기화 |
+| ⌘+ 또는 ⌘= / ⌘− | 글자 크기 조절 또는 PDF 확대 / 축소 |
+| PDF 외 문서에서 ⌘0 | 글자 크기 초기화 |
 | Esc | 각주 팝업 또는 열린 읽기 메뉴 닫기 |
