@@ -71,3 +71,7 @@ books/
 *.sqlite
 *.sqlite3
 *.db
+
+*.app/
+*.dSYM/
+__pycache__/

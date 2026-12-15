@@ -30,7 +30,7 @@ On first launch, the app copies an existing Electron library into its own storag
 
 ### Preview EPUBs in Finder
 
-Select an EPUB in Finder and press **Space**. Read on a paper-colored background and click the table of contents on the right to jump to a chapter or subsection. Use the arrows below the text to move between sections, including those without a contents entry. The counter tracks sections in reading order. The preview shows text and the cover when available. Open the book in Eduba for the original layout and illustrations. A second extension supplies Finder cover thumbnails. If there is no declared cover, it looks for a suitable image near the start of the book. macOS chooses which extension handles each request. Apple Books may supply the thumbnail even when Eduba shows the preview.
+Select an EPUB in Finder and press **Space**. Read on a paper-colored background and click the table of contents on the right to jump to a chapter or subsection. Scroll in either direction to read across sections without clicking a heading. The contents panel and text share the same paper background. The preview shows text and the cover when available. Open the book in Eduba for the original layout and illustrations. A second extension supplies Finder cover thumbnails. If there is no declared cover, it looks for a suitable image near the start of the book. macOS chooses which extension handles each request. Apple Books may supply the thumbnail even when Eduba shows the preview.
 
 ### Screenshots
 
@@ -76,7 +76,20 @@ Edit EPUB content as a new library copy. Markdown and TXT support in-place editi
 
 Open the gear menu at the top right of the Library. Choose Korean or English and, if desired, point each Mac at the same synced folder. Sync can carry reading locations, annotations, and library metadata. Enable book-file sync to include the books themselves. Page layout and **Set as Default** preferences stay on each Mac.
 
-**Updating from 3.0.0?** Download [3.0.2](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.2) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address. This checkout contains the legacy Electron source.
+**Updating from 3.0.0?** Download [3.0.2](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.2) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address.
+
+## Build the native macOS app
+
+Start at the repository root on macOS 14 or later with Xcode Command Line Tools, Python 3, Node.js 22, npm and pnpm 11. The build downloads a checksum-verified Node runtime and installs locked PDF dependencies.
+
+```sh
+(cd shared && pnpm install --frozen-lockfile --ignore-scripts)
+zsh build.sh
+```
+
+The output is `Eduba Ebook Reader.app`. Run `zsh smoke.sh` to test it with disposable data or `zsh package-release.sh` to build and verify a locally signed DMG. Both checks require a second display. Local app builds use the same library as the installed reader when opened normally.
+
+[Native.swift](Native.swift) owns the window and WKWebView. [QuickLook](QuickLook) contains the Swift preview and thumbnail extensions. [shared](shared) contains the React reader, TypeScript services and legacy Electron tools. The native build stages the reader with `build-renderer.py` and bundles the services through `HostAdapter.cjs` using Node.js. Electron is not bundled in the native app.
 
 ## Keyboard shortcuts
 
@@ -98,7 +111,7 @@ Open the gear menu at the top right of the Library. Choose Korean or English and
 
 ## 한국어
 
-Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리하는 서재, Mac 간 선택적 동기화를 제공하는 로컬 중심 전자책 앱입니다. 3.0.0은 macOS 앱을 Swift와 AppKit으로 구성하고, 본문을 WKWebView로 표시합니다.
+Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리하는 서재, Mac 간 선택적 동기화를 제공하는 로컬 중심 전자책 앱입니다. 3.x는 macOS 앱을 Swift와 AppKit으로 구성하고, 본문을 WKWebView로 표시합니다.
 
 ### 설치와 서재 이전
 
@@ -124,7 +137,7 @@ Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리
 
 ### Finder에서 EPUB 미리보기
 
-Finder에서 EPUB을 선택하고 **스페이스바**를 누르세요. 종이색 화면 오른쪽의 목차를 클릭하면 장이나 세부 항목으로 이동합니다. 본문 아래 화살표로 목차에 없는 부분까지 차례로 읽을 수 있습니다. 하단 숫자는 본문 문서의 순서와 전체 문서 수입니다. 미리보기는 텍스트와 표지 중심이며 원래 서식과 삽화는 앱에서 확인하세요. 별도의 확장 기능이 Finder용 표지 썸네일을 제공합니다. 표지가 지정되지 않은 책은 앞부분에서 적절한 이미지를 찾습니다. macOS가 요청마다 사용할 확장 기능을 선택하므로 미리보기를 Eduba가 표시하더라도 썸네일은 Apple Books가 제공할 수 있습니다.
+Finder에서 EPUB을 선택하고 **스페이스바**를 누르세요. 종이색 화면 오른쪽의 목차를 클릭하면 장이나 세부 항목으로 이동합니다. 목차를 누르지 않아도 스크롤로 앞뒤 내용을 이어 읽을 수 있습니다. 목차 배경도 본문 종이색과 같습니다. 미리보기는 텍스트와 표지 중심이며 원래 서식과 삽화는 앱에서 확인하세요. 별도의 확장 기능이 Finder용 표지 썸네일을 제공합니다. 표지가 지정되지 않은 책은 앞부분에서 적절한 이미지를 찾습니다. macOS가 요청마다 사용할 확장 기능을 선택하므로 미리보기를 Eduba가 표시하더라도 썸네일은 Apple Books가 제공할 수 있습니다.
 
 ### 읽기 화면 조절
 
@@ -142,7 +155,20 @@ EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown�
 
 서재 오른쪽 위 톱니바퀴에서 한국어 또는 영어를 선택하고, 필요하면 여러 Mac에 같은 동기화 폴더를 지정하세요. 읽던 위치, 하이라이트·메모, 서재 정보를 동기화할 수 있습니다. 책 파일도 함께 옮기려면 책 파일 동기화를 켜세요. 페이지 레이아웃과 **기본으로 설정** 값은 각 Mac에 저장됩니다.
 
-**3.0.0 사용자는 [3.0.2](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.2)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다. 공개 저장소의 소스는 기존 Electron 버전입니다.
+**3.0.0 사용자는 [3.0.2](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.2)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다.
+
+### 네이티브 macOS 앱 빌드
+
+macOS 14 이상에서 Xcode 명령줄 도구, Python 3, Node.js 22, npm, pnpm 11을 준비하고 저장소 최상위 폴더에서 실행하세요. 빌드 과정에서 Node 런타임을 내려받아 체크섬을 확인하고 PDF 관련 의존성을 설치합니다.
+
+```sh
+(cd shared && pnpm install --frozen-lockfile --ignore-scripts)
+zsh build.sh
+```
+
+생성되는 앱은 `Eduba Ebook Reader.app`입니다. `zsh smoke.sh`는 임시 서재에서 실행을 검사하고, `zsh package-release.sh`는 로컬 서명된 DMG를 만들고 검증합니다. 두 검사 모두 보조 화면이 필요합니다. 빌드한 앱을 일반 실행하면 설치된 앱과 같은 서재를 사용합니다.
+
+[Native.swift](Native.swift)는 창과 WKWebView를 관리하고 [QuickLook](QuickLook)에는 Finder 미리보기와 썸네일 확장이 있습니다. [shared](shared)에는 React 읽기 화면, TypeScript 서비스와 기존 Electron 도구가 있습니다. 네이티브 앱은 Node.js로 공통 서비스를 실행하며 Electron은 포함하지 않습니다.
 
 ### 단축키
 
