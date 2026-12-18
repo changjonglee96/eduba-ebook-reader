@@ -2,7 +2,7 @@ import MarkdownIt from 'markdown-it';
 import cjkFriendly from 'markdown-it-cjk-friendly';
 import DOMPurify from 'dompurify';
 import type Token from 'markdown-it/lib/token.mjs';
-export interface MarkdownTocItem {id:string;href:string;label:string;subitems:MarkdownTocItem[]}
+export interface MarkdownTocItem {id:string;href:string;label:string;headingNumber?:string;subitems:MarkdownTocItem[]}
 // Both rendering and TOC use the same parser tokens, so code blocks and escaped
 // heading syntax can never accidentally become navigation entries.
 // ==highlight== and [^n] footnotes: the syntax of Markdown exported with highlights and notes
@@ -37,6 +37,7 @@ function highlightsAndFootnotes(md:MarkdownIt){
 const parser=new MarkdownIt({html:false,linkify:true,typographer:true}).use(cjkFriendly).use(highlightsAndFootnotes);
 const plain=(tokens:Token[]):string=>tokens.map(token=>token.children?plain(token.children):['text','code_inline','image'].includes(token.type)?token.content:token.type==='softbreak'?' ':'').join('');
 export function parseMarkdownDocument(source:string){
+  let secondLevelCount=0;
   const env={},tokens=parser.parse(source,env),toc:MarkdownTocItem[]=[],stack:{level:number;item:MarkdownTocItem}[]=[],used=new Set<string>();
   for(let i=0;i<tokens.length;i++){
     const token=tokens[i];if(token.type!=='heading_open')continue;
@@ -44,6 +45,11 @@ export function parseMarkdownDocument(source:string){
     const base=label.normalize('NFC').toLocaleLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,'-').replace(/^-|-$/g,'')||'heading';
     let id=base,count=1;while(used.has(id))id=base+'-'+(++count);used.add(id);token.attrSet('id',id);
     const level=Number(token.tag.slice(1)),item:MarkdownTocItem={id,href:'#'+id,label,subitems:[]};
+    // Presentation only. Keep the source, slug, quote offsets and TOC label intact.
+    if(level===2){
+      item.headingNumber=String(++secondLevelCount).padStart(2,'0');
+      token.attrSet('data-heading-number',item.headingNumber);
+    }
     while(stack.length&&stack[stack.length-1].level>=level)stack.pop();
     if(stack.length)stack[stack.length-1].item.subitems.push(item);else toc.push(item);stack.push({level,item});
   }

@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {build} from 'esbuild';
+
+const folder=await fs.mkdtemp(path.join(os.tmpdir(),'eduba-prune-'));
+try {
+  const out=path.join(folder,'cleanup.cjs');
+  await build({entryPoints:['src/main/syncCleanup.ts'],bundle:true,platform:'node',outfile:out});
+  const {pruneDeletedBook}=createRequire(import.meta.url)(out);
+  const hash=async f=>createHash('sha256').update(await fs.readFile(f)).digest('hex');
+  const original=path.join(folder,'user.epub');
+  await fs.writeFile(original,'book');
+  const id=await hash(original);
+  const root=path.join(folder,'books',id);
+  for(const sub of ['file','annotations','positions','tombstones'])await fs.mkdir(path.join(root,sub),{recursive:true});
+  const file=path.join(root,'file/original.epub');
+  const marker={schemaVersion:1,id,bookId:id,deviceId:'peer',kind:'book',deletedAt:'2025-02-01'};
+  const metadata={schemaVersion:1,bookId:id,updatedAt:'2025-01-01',contentHash:id,file:{name:'original.epub',sha256:id,size:4}};
+  const write=(name,data)=>fs.writeFile(path.join(root,name),JSON.stringify(data));
+  await write('tombstones/book.json',marker);
+  await write('annotations/a.json',{...metadata,id:'a'});
+  await write('positions/b.json',{...metadata,deviceId:'b'});
+  await write('metadata.json',metadata);
+  const run=(books=[])=>pruneDeletedBook(folder,marker,()=>books,hash);
+  await fs.symlink(original,file);
+  await assert.rejects(run());
+  await fs.unlink(file);
+  await fs.writeFile(file,'edit');
+  await run();
+  assert.equal(await fs.readFile(file,'utf8'),'edit');
+  await fs.copyFile(original,file);
+  await run([{syncId:id}]);
+  assert.equal(await hash(file),id);
+  await write('metadata.json',{...metadata,updatedAt:'2025-03-01'});
+  await run();
+  assert.equal(await hash(file),id);
+  await write('metadata.json',metadata);
+  await run();
+  await run();
+  assert.deepEqual(await fs.readdir(root),['tombstones']);
+  assert.equal(await hash(original),id);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(root,'tombstones/book.json'))),marker);
+} finally {await fs.rm(folder,{recursive:true,force:true})}

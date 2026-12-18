@@ -38,7 +38,7 @@ const visible = chapter => [...document.querySelectorAll('.book-stage iframe')].
 await until(() => visible(0) && !document.querySelector('.book-flight'), 'EPUB and opening animation');
 (await selector('[title="Reading Settings"]')).click();
 await selector('.settings-panel[aria-hidden="false"]');
-for (const theme of ['dark', 'white', 'linen', 'paper', 'dark']) {
+for (const theme of ['dark', 'white', 'eduba', 'paper', 'dark']) {
   (await selector('.theme-chip.' + theme)).click();
   await selector('.reading-area.theme-' + theme);
 }
@@ -46,6 +46,22 @@ for (const [label, mode] of [['Single Page','single'], ['Two Pages','spread'], [
   (await selector('.settings-panel [title="' + label + '"]')).click();
   await selector('.book-stage.mode-' + mode);
   await until(() => visible(0), 'EPUB content in ' + mode);
+}
+// Send key equivalents through AppKit, including the hidden tab menu items.
+async function cmd(number){
+  const handled=await webkit.messageHandlers.reader.postMessage({method:'testReaderShortcut',args:[String(number)]});
+  if(!handled)throw Error('Unhandled Cmd+'+number);
+}
+for(const [index,mode] of [[0,'single'],[1,'spread'],[2,'scroll']]){
+  await cmd(index+1);
+  const stage=await selector('.book-stage.mode-'+mode);
+  await until(()=>visible(0),'EPUB shortcut '+mode);
+  const size=stage.style.getPropertyValue('--reader-size');
+  await cmd(0);
+  if(mode!=='scroll')await until(()=>stage.style.getPropertyValue('--content-height')==='100%','Fit height');
+  await cmd(9);
+  await until(()=>stage.style.getPropertyValue('--content-width')==='100%','Fit width');
+  if(size!==stage.style.getPropertyValue('--reader-size'))throw Error('Fit changed font size');
 }
 await searchFor('나무 사이로');
 await until(()=>[...document.querySelectorAll('.book-stage iframe')].some(frame=>frame.contentWindow.CSS.highlights.get('folio-search')?.size),'EPUB search range');

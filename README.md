@@ -4,11 +4,11 @@
 
 Eduba Ebook Reader is a local-first macOS ebook reader with a paper-like reading surface, a folder-based library, and optional sync between Macs. Version 3 uses Swift and AppKit for the macOS app and WKWebView for reading.
 
-**[Download 3.0.2 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.2/Eduba-Ebook-Reader-3.0.2-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
+**[Download 3.0.3 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.3/Eduba-Ebook-Reader-3.0.3-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
 
 ## Install and move an existing library
 
-Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.2 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
+Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.3 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
 
 **First launch on macOS.** Because this build is not notarized, macOS may block it the first time you try to open it. If you downloaded it from this official GitHub release:
 
@@ -54,7 +54,9 @@ The three reading modes below show the same original sample story, *The Orchard*
 
 ## Customize the page
 
-Adjust Korean and Latin fonts, font size, line height, letter spacing, paragraph spacing, and alignment for reflowable books. Page width, height and margins are adjustable where supported. Each mode remembers its layout independently. **Fill Width** and **Fill Height** follow the window size; turning them off restores the corresponding manual setting. Choose Paper, White, Linen, or Dark, or change the backdrop separately. **Set as Default** saves preferences on your Mac. PDFs keep their fixed layout and offer zoom and fit controls.
+**Eduba** brings the white pages, charcoal text and burnt orange links of Eduba Note to the reader. In Markdown, `##` headings and their entries in the table of contents share numbered badges. Quotations fill the text column with a sand-colored background. Your font choices stay in effect. Eduba replaces Linen in saved settings.
+
+Adjust Korean and Latin fonts, font size, line height, letter spacing, paragraph spacing, and alignment for reflowable books. Page width, height and margins are adjustable where supported. Each mode remembers its layout independently. **Fill Width** and **Fill Height** follow the window size; turning them off restores the corresponding manual setting. Choose Paper, White, Eduba, or Dark, or change the backdrop separately. **Set as Default** saves preferences on your Mac. PDFs keep their fixed layout and offer zoom and fit controls.
 
 ![Reading Settings with typography, theme, and page size controls](docs/native-layout-settings.png)
 
@@ -76,7 +78,9 @@ Edit EPUB content as a new library copy. Markdown and TXT support in-place editi
 
 Open the gear menu at the top right of the Library. Choose Korean or English and, if desired, point each Mac at the same synced folder. Sync can carry reading locations, annotations, and library metadata. Enable book-file sync to include the books themselves. Page layout and **Set as Default** preferences stay on each Mac.
 
-**Updating from 3.0.0?** Download [3.0.2](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.2) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address.
+After a deletion syncs, Eduba removes verified copies of the deleted book, its annotations and reading positions from the sync folder. A small deletion record keeps offline devices from restoring it. Keep an independent backup of books you want to retain.
+
+**Updating from 3.0.0?** Download [3.0.3](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.3) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address.
 
 ## Build the native macOS app
 
@@ -93,18 +97,20 @@ The output is `Eduba Ebook Reader.app`. Run `zsh smoke.sh` to test it with dispo
 
 ## Keyboard shortcuts
 
+In EPUBs, ⌘0 and ⌘9 turn on independent height and width settings for the current view. Scroll already fills the height. Turn off the corresponding option in Reading Settings to restore your manual size.
+
 | Shortcut | Action |
 | --- | --- |
 | ← / ↑, → / ↓ | Previous/next page in paged views, or move in Scroll. Focused search or annotation results use arrows for result navigation. |
 | ⌘T | Open a new tab |
-| ⌘1–⌘9 | Switch to a numbered tab (PDF shortcuts below take priority) |
-| ⌘1 / ⌘2 / ⌘3 in PDF | Single Page / Two Pages / Scroll |
-| ⌘0 / ⌘9 in PDF | Fit height / fit width |
+| ⌘1–⌘9 | Switch to a numbered tab (EPUB and PDF shortcuts below take priority) |
+| ⌘1 / ⌘2 / ⌘3 in EPUB and PDF | Single Page / Two Pages / Scroll |
+| ⌘0 / ⌘9 in EPUB and PDF | Fit height / fit width |
 | ⌘W | Close the open book, or close its tab from the Library |
 | ⌘F | Search the current book |
 | ⌘G / ⇧⌘G | Next / previous search result |
 | ⌘+ or ⌘= / ⌘− | Adjust text size or zoom a PDF |
-| ⌘0 outside PDFs | Reset reading font size |
+| ⌘0 outside EPUB and PDF | Reset reading font size |
 | Esc | Dismiss a footnote or close open reader controls |
 
 ---
@@ -115,7 +121,7 @@ Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리
 
 ### 설치와 서재 이전
 
-[Apple Silicon용 3.0.2 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.2/Eduba-Ebook-Reader-3.0.2-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
+[Apple Silicon용 3.0.3 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.3/Eduba-Ebook-Reader-3.0.3-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
 
 **macOS에서 처음 열기.** Apple 공증이 적용되지 않아 처음 실행할 때 macOS가 앱을 차단할 수 있습니다. 이 GitHub 공식 릴리스에서 내려받은 경우 아래 순서로 여세요.
 
@@ -141,7 +147,9 @@ Finder에서 EPUB을 선택하고 **스페이스바**를 누르세요. 종이색
 
 ### 읽기 화면 조절
 
-리플로우 문서는 한글·영문 글꼴, 글자 크기, 줄 간격, 자간, 문단 간격, 정렬을 조절할 수 있습니다. 모드에서 지원하는 내용 너비·높이와 여백을 조절할 수 있고 모드별로 값이 기억됩니다. **너비/높이 꽉 차게**는 창 크기를 따라가며 해제하면 이전 수동 값으로 돌아옵니다. 종이, 흰색, 린넨, 어두운 테마와 별도의 배경을 선택할 수 있습니다. **기본으로 설정**은 현재 Mac에 저장됩니다. PDF는 원본 페이지 형식을 유지하며 확대와 맞춤 보기를 지원합니다.
+**에두바**는 Eduba Note의 흰 바탕과 먹색 글씨, 주황색 링크를 사용합니다. Markdown의 `##` 제목과 목차에 같은 번호가 붙고 인용문은 본문 너비를 채우는 모래색 상자로 표시됩니다. 기존 리넨 설정은 에두바로 바뀌며 선택한 본문 글꼴은 유지됩니다.
+
+리플로우 문서는 한글·영문 글꼴, 글자 크기, 줄 간격, 자간, 문단 간격, 정렬을 조절할 수 있습니다. 모드에서 지원하는 내용 너비·높이와 여백을 조절할 수 있고 모드별로 값이 기억됩니다. **너비/높이 꽉 차게**는 창 크기를 따라가며 해제하면 이전 수동 값으로 돌아옵니다. 종이, 흰색, 에두바, 어두운 테마와 별도의 배경을 선택할 수 있습니다. **기본으로 설정**은 현재 Mac에 저장됩니다. PDF는 원본 페이지 형식을 유지하며 확대와 맞춤 보기를 지원합니다.
 
 ### 서재, 편집, 내보내기
 
@@ -155,7 +163,9 @@ EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown�
 
 서재 오른쪽 위 톱니바퀴에서 한국어 또는 영어를 선택하고, 필요하면 여러 Mac에 같은 동기화 폴더를 지정하세요. 읽던 위치, 하이라이트·메모, 서재 정보를 동기화할 수 있습니다. 책 파일도 함께 옮기려면 책 파일 동기화를 켜세요. 페이지 레이아웃과 **기본으로 설정** 값은 각 Mac에 저장됩니다.
 
-**3.0.0 사용자는 [3.0.2](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.2)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다.
+책 삭제가 동기화되면 동기화 폴더에서 삭제된 책의 사본과 주석, 읽던 위치를 확인한 뒤 정리합니다. 오프라인이었던 기기에서 책이 되살아나지 않도록 삭제 기록은 남깁니다. 보관할 책은 따로 백업해 두세요.
+
+**3.0.0 사용자는 [3.0.3](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.3)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다.
 
 ### 네이티브 macOS 앱 빌드
 
@@ -172,16 +182,23 @@ zsh build.sh
 
 ### 단축키
 
+EPUB에서 ⌘0과 ⌘9는 현재 보기의 높이와 너비를 각각 창에 맞춥니다. 스크롤 보기는 항상 높이를 채웁니다. 읽기 설정에서 해당 ‘꽉 차게’를 해제하면 이전 크기로 돌아갑니다.
+
 | 단축키 | 동작 |
 | --- | --- |
 | ← / ↑, → / ↓ | 페이지 보기에서 이전·다음 페이지, 스크롤 보기에서 화면 이동. 검색·하이라이트 목록에 초점이 있으면 결과 사이를 이동합니다. |
 | ⌘T | 새 탭 |
-| ⌘1–⌘9 | 번호로 탭 전환 (PDF에서는 아래 단축키 우선) |
-| PDF에서 ⌘1 / ⌘2 / ⌘3 | 한 페이지 / 두 페이지 / 스크롤 |
-| PDF에서 ⌘0 / ⌘9 | 높이에 맞추기 / 너비에 맞추기 |
+| ⌘1–⌘9 | 번호로 탭 전환 (EPUB과 PDF에서는 아래 단축키 우선) |
+| EPUB과 PDF에서 ⌘1 / ⌘2 / ⌘3 | 한 페이지 / 두 페이지 / 스크롤 |
+| EPUB과 PDF에서 ⌘0 / ⌘9 | 높이에 맞추기 / 너비에 맞추기 |
 | ⌘W | 열린 책 닫기. 서재에서는 해당 탭 닫기 |
 | ⌘F | 현재 책에서 검색 |
 | ⌘G / ⇧⌘G | 다음 / 이전 검색 결과 |
 | ⌘+ 또는 ⌘= / ⌘− | 글자 크기 조절 또는 PDF 확대 / 축소 |
-| PDF 외 문서에서 ⌘0 | 글자 크기 초기화 |
+| EPUB과 PDF 외 문서에서 ⌘0 | 글자 크기 초기화 |
 | Esc | 각주 팝업 또는 열린 읽기 메뉴 닫기 |
+
+## 자매 프로그램 · Related projects
+
+- [Eduba Scriptorium](https://github.com/changjonglee96/Eduba-Scriptorium) — Bible and Ancient Near Eastern studies research tool · 성서와 고대 근동 연구 도구
+- [Eduba Note](https://github.com/changjonglee96/eduba-note-Obsidian-Theme) — Obsidian theme for reading and academic writing · 독서와 연구를 위한 Obsidian 테마

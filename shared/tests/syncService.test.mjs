@@ -94,7 +94,7 @@ try{
   a.state.books.push({...book(mobiId,mobiId+'.epub',1400),contentHash:mobiId,fileHash:convertedHash,sourceFileName:mobiId+'.original.mobi',sourceFormat:'mobi'});
   await a.service.syncNow();await b.service.syncNow();
   const importedMobi=b.state.books.find(item=>item.contentHash===mobiId);
-  assert.equal(importedMobi.settings.theme,'linen','Newly synced books inherit this device’s theme default');
+  assert.equal(importedMobi.settings.theme,'eduba','Newly synced books inherit this device’s theme default');
   assert.equal(importedMobi.settings.backdrop,'black','Newly synced books inherit this device’s backdrop default');
   assert.equal(importedMobi.settings.layoutByMode.scroll.contentWidth,810,'Newly synced books inherit this device’s page width');
   assert.ok(importedMobi?.sourceFileName,'the converted book and original MOBI are both available');

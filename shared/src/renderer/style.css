@@ -276,10 +276,11 @@ button {
   --ink: #2f2c28;
   background: radial-gradient(ellipse,#e9e8e5,#d3d1cc)
 }
-.theme-linen {
-  --page: #f5f0e5;
-  --ink: #39372f;
-  background: repeating-linear-gradient(90deg,#e1dacb 0,#e2dbcd 2px,#ded6c7 3px,#e1dacb 5px)
+.theme-eduba {
+  --page: #fff;
+  --ink: #20201f;
+  --backdrop-ink: #65635e;
+  background: #eeece6
 }
 .theme-dark {
   --page: #272728;
@@ -471,8 +472,8 @@ button {
 .white .swatch {
   background: #ffffff
 }
-.linen .swatch {
-  background: #ded6c7
+.eduba .swatch {
+  background: linear-gradient(135deg,#fff 46%,#f3f0e8 46% 70%,#b6461e 70%)
 }
 .dark .swatch {
   background: #272728
@@ -2474,4 +2475,33 @@ to {
 .toc-disclosure[aria-expanded=true] svg { transform: rotate(90deg) }
 @media (prefers-reduced-motion:no-preference) {
   .toc-disclosure svg { transition: transform .18s ease-out }
+}
+
+.reader-layer:has(.reading-area.theme-eduba) {
+  :is(.side-panel,.reader-top) {
+    background-color: #f7f6f2;
+    color: #20201f;
+    border-color: #d9d6ce;
+  }
+  .side-panel input { accent-color: #b6461e }
+  .theme-chip.eduba.active {
+    background: #fff;
+    border-color: #b6461e;
+    color: #b6461e;
+  }
+  .section-label { color: #65635e }
+}
+.reader-layer:has(.reading-area.theme-eduba) .toc-list button[data-heading-number]::before {
+  content: attr(data-heading-number);
+  display: inline-block;
+  min-width: 2.15em;
+  padding: .18em .38em;
+  margin-inline-end: .58em;
+  border-radius: 5px;
+  background: #20201f;
+  color: white;
+  text-align: center;
+  font: 750 .78em/1.4 system-ui;
+  font-variant-numeric: tabular-nums;
+  vertical-align: .08em;
 }

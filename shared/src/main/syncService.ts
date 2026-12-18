@@ -1,3 +1,4 @@
+import {pruneDeletedBook} from './syncCleanup';
 import {message} from '../shared/i18n';
 import fs from 'node:fs/promises';
 import {constants,watch as watchFs,type FSWatcher} from 'node:fs';
@@ -188,15 +189,21 @@ export class SyncService extends EventEmitter{
       await this.ensureLocalHashes();
       if(await this.mergeFolders(folder))changed=true;
       const observed=new Map<string,SyncAnnotation>();
+      const localDeletions=new Map(this.journal.books.map(item=>[item.id,item]));
+      const alreadyPublished=new Set<string>();
+      const cleanupCandidates=new Set<string>();
       const entries=await fs.readdir(path.join(folder,'books'),{withFileTypes:true});
       for(const entry of entries){if(!entry.isDirectory()||!safeId(entry.name))continue;const stableId=entry.name;const dir=this.bookFolder(folder,stableId);
-        const tombstonePath=path.join(dir,'tombstones','book.json');const remoteTombstone=await readJson<Tombstone>(tombstonePath);const localTombstone=this.journal.books.find(item=>item.id===stableId);if(remoteTombstone&&(remoteTombstone.schemaVersion!==SCHEMA_VERSION||remoteTombstone.kind!=='book'||remoteTombstone.id!==stableId||remoteTombstone.bookId!==stableId||!time(remoteTombstone.deletedAt)||typeof remoteTombstone.deviceId!=='string'))throw new Error(message('error.syncRead',{file:'book.json'}));
+        const tombstonePath=path.join(dir,'tombstones','book.json');const remoteTombstone=await readJson<Tombstone>(tombstonePath);const localTombstone=localDeletions.get(stableId);if(remoteTombstone&&(remoteTombstone.schemaVersion!==SCHEMA_VERSION||remoteTombstone.kind!=='book'||remoteTombstone.id!==stableId||remoteTombstone.bookId!==stableId||!time(remoteTombstone.deletedAt)||typeof remoteTombstone.deviceId!=='string'))throw new Error(message('error.syncRead',{file:'book.json'}));
         const bookTombstone=localTombstone&&(!remoteTombstone||versionWins(localTombstone.deletedAt,localTombstone.deviceId,remoteTombstone.deletedAt,remoteTombstone.deviceId))?localTombstone:remoteTombstone;
         const metadata=await readJson<SyncMetadata>(path.join(dir,'metadata.json'));
         if(metadata&&(metadata.schemaVersion!==SCHEMA_VERSION||metadata.bookId!==stableId))throw new Error(message('error.syncRead',{file:'metadata.json'}));
         const localBeforeMerge=this.host.getState().books.find(book=>this.cloudId(book)===stableId);
         if(bookTombstone){const remoteRevived=metadata&&versionWins(metadata.updatedAt,metadata.deviceId,bookTombstone.deletedAt,bookTombstone.deviceId);const localRevived=localBeforeMerge&&versionWins(localBeforeMerge.metadataUpdatedAt||localBeforeMerge.addedAt,localBeforeMerge.metadataDeviceId||'',bookTombstone.deletedAt,bookTombstone.deviceId);
-          if(!remoteRevived&&!localRevived){if(bookTombstone!==localTombstone){this.journal.books=this.journal.books.filter(item=>item.id!==stableId);this.journal.books.push(bookTombstone);changed=true}if(localBeforeMerge){this.host.removeBook(localBeforeMerge.id);changed=true}continue}
+          if(!remoteRevived&&!localRevived){
+            if(metadata)cleanupCandidates.add(stableId);
+            if(remoteTombstone===bookTombstone)alreadyPublished.add(stableId);
+            if(bookTombstone.deletedAt!==localTombstone?.deletedAt||bookTombstone.deviceId!==localTombstone?.deviceId){this.journal.books=this.journal.books.filter(item=>item.id!==stableId);this.journal.books.push(bookTombstone);changed=true}if(localBeforeMerge){this.host.removeBook(localBeforeMerge.id);changed=true}continue}
           this.journal.books=this.journal.books.filter(item=>item.id!==stableId);if(remoteTombstone)await fs.rm(tombstonePath,{force:true});changed=true;
         }
         if(!metadata||metadata.schemaVersion!==SCHEMA_VERSION||metadata.bookId!==stableId||!['epub','mobi','pdf','md','txt'].includes(metadata.format))continue;
@@ -238,7 +245,7 @@ export class SyncService extends EventEmitter{
           const incoming={...annotation,bookId:local.id};if(!existing||versionWins(annotation.updatedAt||annotation.createdAt,annotation.deviceId,existing.updatedAt||existing.createdAt,existing.deviceId||'')){this.host.upsertAnnotation(incoming);changed=true}}}catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error}
       }
       for(const item of this.journal.annotations){const book=this.host.getState().books.find(candidate=>this.cloudId(candidate)===item.bookId);if(!book)continue;await atomicWrite(path.join(this.bookFolder(folder,item.bookId),'tombstones',`${item.id}.json`),json(item),this.host.deviceId)}
-      for(const item of this.journal.books)await atomicWrite(path.join(this.bookFolder(folder,item.id),'tombstones','book.json'),json(item),this.host.deviceId);
+      for(const item of this.journal.books)if(!alreadyPublished.has(item.id))await atomicWrite(path.join(this.bookFolder(folder,item.id),'tombstones','book.json'),json(item),this.host.deviceId);
       await this.exportLocal(folder,preferences,observed);
       await this.exportFolders(folder);
       if(changed)await this.saveJournal();
@@ -248,6 +255,16 @@ export class SyncService extends EventEmitter{
       if(syncPrefs)syncPrefs.lastSyncAt=lastSyncAt;
       try{await this.host.persist()}
       catch(error){if(syncPrefs)syncPrefs.lastSyncAt=prior;throw error}
+      // Do not purge until the merged library and deletion journal are durable.
+      for (const deletion of this.journal.books) {
+        if (!cleanupCandidates.has(deletion.id)) continue;
+        if (this.host.getState().preferences.sync?.folderPath!==folder) break;
+        try {
+          await pruneDeletedBook(folder,deletion,()=>this.host.getState().books,hashFile);
+        } catch (error) {
+          console.warn('Deferred deleted book cleanup', (error as NodeJS.ErrnoException).code);
+        }
+      }
       const result:SyncStatus={state:'synced',message:message('sync.synced'),lastSyncAt};this.setStatus(result);return result;
     }catch(error){if(changed){try{await this.saveJournal();await this.host.persist()}catch{}}const code=(error as NodeJS.ErrnoException).code;const errorMessage=code==='EACCES'||code==='EPERM'?message('error.permission'):code==='ENOENT'?message('error.folderConnection'):code==='EIO'||code==='ETIMEDOUT'?message('error.download'):error instanceof Error?error.message:message('error.sync');const result:SyncStatus={state:'error',message:errorMessage,lastSyncAt:preferences.lastSyncAt};this.setStatus(result);return result}
   }

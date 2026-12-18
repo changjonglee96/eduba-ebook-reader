@@ -161,8 +161,8 @@
 .edit-mode.theme-white .edit-paper {
   background: #ffffff
 }
-.edit-mode.theme-linen .edit-paper {
-  background: #f5efdf
+.edit-mode.theme-eduba .edit-paper {
+  background: #fff; color: #20201f
 }
 .edit-mode.inline-editor {
   position: absolute;

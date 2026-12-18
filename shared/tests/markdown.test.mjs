@@ -18,6 +18,10 @@ try{
  assert.ok(!parseMarkdown('```\n**(내용)**\n```').includes('<strong>'));
  assert.ok(!parseMarkdown('<script>alert(1)</script>').includes('<script>'));
  const headings=parseMarkdownDocument("# **서론**\n\n## 개요\n\n### `세부`\n\n## 개요\n\n# עברית\n\nSetext\n======\n\n```\n# no heading\n```");
+ assert.deepEqual(headings.toc[0].subitems.map(x=>x.headingNumber),['01','02']);
+ assert.equal(headings.toc[0].headingNumber,undefined);
+ assert.equal(headings.toc[0].subitems[0].subitems[0].headingNumber,undefined);
+ assert.equal(headings.html.match(/data-heading-number=/g)?.length,2);
  assert.equal(headings.toc.length,3);assert.equal(headings.toc[0].label,'서론');assert.equal(headings.toc[0].subitems[0].subitems[0].label,'세부');assert.equal(headings.toc[0].subitems[1].id,'개요-2');assert.ok(headings.html.includes('id="עברית"'));assert.ok(!JSON.stringify(headings.toc).includes('no heading'));
  console.log('Markdown emphasis fixtures passed (CJK, punctuation, nested formatting, escapes and code).');
 }finally{await fs.rm(temp,{recursive:true,force:true})}

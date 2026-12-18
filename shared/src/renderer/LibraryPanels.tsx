@@ -52,7 +52,7 @@ export function TocEntries({items,current,expanded,foldable,onGo,onClose,onExpan
             onClick={()=>toggle(path)}><ChevronRight size={14}/></button>}
           <button className={active?'current':ancestors.has(path)?'current-parent':undefined}
             aria-current={active?'location':undefined} disabled={!item.href}
-            onClick={()=>item.href&&onGo(item.href)}>{label}</button>
+            data-heading-number={item.headingNumber} onClick={()=>item.href&&onGo(item.href)}>{label}</button>
         </div>
         {branch&&shown&&list(item.subitems,path+'.',depth+1)}
       </li>

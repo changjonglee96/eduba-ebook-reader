@@ -852,6 +852,14 @@ final class ReaderHost: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
             epubContextRegions = rectangles(2)
             epubContextExcluded = rectangles(3)
             replyHandler(NSNull(), nil)
+        } else if method == "testReaderShortcut", smoke != nil,
+                  let digit = args.first as? String,
+                  let keyCode = ["1":18, "2":19, "3":20, "9":25, "0":29][digit] {
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, characters: digit, charactersIgnoringModifiers: digit,
+                isARepeat: false, keyCode: UInt16(keyCode))
+            replyHandler(event.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) == true } ?? false, nil)
         } else if method == "windowAudit", smoke != nil, environment["EDUBA_NATIVE_TEST_WINDOW_STATE"] == "1" {
             switch args.first as? String {
             case "close":

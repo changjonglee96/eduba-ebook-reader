@@ -14,7 +14,7 @@ const EpubCFI=(ePub as any).CFI;
 export type VirtualPagination={bySpine:Map<number,number>;prefix:Map<number,number>;total:number;starts?:Array<{cfi:string;page:number}>};
 export type ChapterMarker={label:string;href:string;fragment?:string;cfi:string;spineIndex:number};
 export type PageDisplay={mode:Mode;labels:(string|null)[];total?:string;source:'printed'|'virtual';scroll:boolean;rtl:boolean};
-export function paginationSignature(settings:Settings,width:number,height:number){const layout=settings.layoutByMode[settings.mode];return JSON.stringify([settings.mode,width,height,layout.contentWidth,layout.contentHeight,settings.koreanFontFamily,settings.latinFontFamily,modeLayout(settings).fontSize,modeLayout(settings).lineHeight,modeLayout(settings).letterSpacing,modeLayout(settings).paragraphSpacing,layout.pageMargin,layout.verticalMargin,modeLayout(settings).align])}
+export function paginationSignature(settings:Settings,width:number,height:number){const layout=settings.layoutByMode[settings.mode];return JSON.stringify([settings.mode,width,height,layout.contentWidth,layout.contentHeight,settings.theme==='eduba',settings.koreanFontFamily,settings.latinFontFamily,modeLayout(settings).fontSize,modeLayout(settings).lineHeight,modeLayout(settings).letterSpacing,modeLayout(settings).paragraphSpacing,layout.pageMargin,layout.verticalMargin,modeLayout(settings).align])}
 export async function markersFromPageLinks(book:any,links:PageLink[],basePath:string):Promise<PageMarker[]>{
   const spineHrefs=book.spine.spineItems.map((item:any)=>item.href);
   const cfi=new EpubCFI();

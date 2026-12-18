@@ -3,7 +3,7 @@ import type {EditorAPI} from './editor';
 import type {Locale} from './i18n';
 export type Format = 'epub'|'mobi'|'pdf'|'md'|'txt';
 export type Mode = 'single'|'spread'|'scroll';
-export type Theme = 'paper'|'white'|'dark'|'linen';
+export type Theme = 'paper'|'white'|'dark'|'eduba';
 export type LibraryView = 'grid'|'list';
 // Reading-surface geometry is per mode and device-local: size plus the page margins.
 // Scroll mode keeps verticalMargin as a fixed value (it has no setting).
@@ -57,7 +57,7 @@ export function normalizeSettings(saved:unknown={}):Settings{
   }
   layout.scroll.verticalMargin=defaults.layoutByMode.scroll.verticalMargin;
   return {mode:MODES.includes(current.mode as Mode)?current.mode as Mode:defaults.mode,
-    theme:['paper','white','dark','linen'].includes(current.theme as string)?current.theme as Theme:defaults.theme,
+    theme:(current.theme as string)==='linen'?'eduba':['paper','white','dark','eduba'].includes(current.theme as string)?current.theme as Theme:defaults.theme,
     koreanFontFamily:font(current.koreanFontFamily,defaults.koreanFontFamily),latinFontFamily:font(current.latinFontFamily??current.fontFamily,defaults.latinFontFamily),
     backdrop:current.backdrop==='black'?'black':'default',
     tocExpanded:Array.isArray(current.tocExpanded)?current.tocExpanded.filter((path):path is string=>typeof path==='string'&&/^\d+(?:\.\d+)*$/.test(path)):undefined,

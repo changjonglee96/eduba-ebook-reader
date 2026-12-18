@@ -22,7 +22,7 @@ import {type Navigation,type TocItem,pageDirection} from './readerShared';
 import {Reader} from './Reader';
 import {TocEntries,usePanelPresence,SyncSettingsPanel,BookSettings,AppSettings} from './LibraryPanels';
 
-const themes:{id:Theme;name:TranslationKey}[]=[{id:'paper',name:'theme.paper'},{id:'white',name:'theme.white'},{id:'linen',name:'theme.linen'},{id:'dark',name:'theme.dark'}];
+const themes:{id:Theme;name:TranslationKey}[]=[{id:'paper',name:'theme.paper'},{id:'white',name:'theme.white'},{id:'eduba',name:'theme.eduba'},{id:'dark',name:'theme.dark'}];
 const NO_ANNOTATIONS:Annotation[]=[];
 // Drop target id of the "Library" item in the folder path (moves books out to the top level).
 const LIBRARY_ROOT='__library__';
@@ -437,17 +437,29 @@ function App({initialStore}:{initialStore:Store}){
   tabActionRef.current=action=>{
     if(action.type==='new'){newTab();return}
     // The native menu sends Cmd+1…9 as zero-based tab actions.
-    if(book?.format==='pdf'&&!editSession){
+    if((book?.format==='pdf'||book?.format==='epub')&&!editSession){
       const mode=(['single','spread','scroll'] as const)[action.index];
-      if(mode){selectPdfMode(mode);return}
+      if(mode){
+        if(book.format==='pdf')selectPdfMode(mode);
+        else if(book.settings.mode!==mode)updateSettings({mode});
+        return
+      }
+      if(action.index===8&&book.format==='epub'){
+        if(!modeLayout(book.settings).fitWidth)updateLayoutSetting('fitWidth',true);
+        return
+      }
       if(action.index===8){updateSettings({pdfFit:'width',pdfZoom:1});return}
     }
     if(tabs[action.index])switchTab(tabs[action.index].id);
   };
   useEffect(()=>window.reader.onTabAction(action=>tabActionRef.current(action)),[]);
-  // Cmd +/- step the reading font size by one slider step (PDF: zoom by 10%); Cmd 0 restores the default.
+  // Cmd +/- step the reading font size by one slider step (PDF: zoom by 10%); Cmd 0 fits the height in EPUB/PDF and resets font size elsewhere.
   const fontStepRef=useRef((_step:number)=>{});fontStepRef.current=step=>{
     const current=booksRef.current.find(item=>item.id===active);if(!current||(editSession&&editSession.format!=='md'))return;
+    if(current.format==='epub'&&!step){
+      if(current.settings.mode!=='scroll'&&!modeLayout(current.settings).fitHeight)updateLayoutSetting('fitHeight',true);
+      return
+    }
     if(current.format==='pdf'){if(!step){updateSettings({pdfFit:'page',pdfZoom:1});return}const zoom=current.settings.pdfZoom||1;updateSettings({pdfZoom:Math.round(Math.min(2,Math.max(.5,zoom+step*.1))*100)/100});return}
     const mode=current.settings.mode;updateLayoutSetting('fontSize',step?Math.min(32,Math.max(14,current.settings.layoutByMode[mode].fontSize+step)):effectiveDefault(mode,readerDefaults).fontSize);
   };

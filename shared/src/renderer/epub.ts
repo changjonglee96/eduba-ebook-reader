@@ -1,8 +1,9 @@
+import {edubaTypography} from './edubaTypography';
 import {modeLayout,type Settings} from '../shared/types';
 import {readerFontFaces,readerFontStackFor} from './fonts';
 export function applyEpubStyles(rendition:any, settings:Settings){
   const readerFontStack=readerFontStackFor(settings);
-  const color=settings.theme==='dark'?'#e9e0d4':'#35302a';
+  const color=settings.theme==='dark'?'#e9e0d4':settings.theme==='eduba'?'#20201f':'#35302a';
   rendition.themes.font(readerFontStack);
   rendition.themes.fontSize(`${modeLayout(settings).fontSize}px`);
   rendition.themes.override('line-height',String(modeLayout(settings).lineHeight),true);
@@ -18,7 +19,7 @@ export function styleEpubDocument(contents:any,settings:Settings){
   if(!doc?.head)return;
   let style=doc.getElementById('folio-reading-settings') as HTMLStyleElement|null;
   if(!style){style=doc.createElement('style');style.id='folio-reading-settings';doc.head.appendChild(style)}
-  const color=settings.theme==='dark'?'#e9e0d4':'#35302a',{pageMargin,verticalMargin}=modeLayout(settings);
+  const color=settings.theme==='dark'?'#e9e0d4':settings.theme==='eduba'?'#20201f':'#35302a',{pageMargin,verticalMargin}=modeLayout(settings);
   style.textContent=`
     ${readerFontFaces(settings)}
     html, body { color:${color} !important; background:transparent !important; scrollbar-width:none !important; }
@@ -37,6 +38,7 @@ export function styleEpubDocument(contents:any,settings:Settings){
     body :is(:lang(grc),:lang(el),[class~="greek" i],[class~="grc" i]) {
       font-style:normal !important; letter-spacing:normal !important; word-spacing:normal !important;
     }
+    ${settings.theme==='eduba'?edubaTypography('body',pageMargin):''}
     ::highlight(folio-search) { background-color:#eab44cbd; color:inherit; }
   `;
   // epub.js owns body padding for its column geometry; text padding belongs to flow blocks.
