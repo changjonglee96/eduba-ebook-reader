@@ -863,6 +863,16 @@ final class ReaderHost: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
                 context: nil, characters: digit, charactersIgnoringModifiers: digit,
                 isARepeat: false, keyCode: UInt16(keyCode))
             if shifted, let event {
+                // A mounted installer or a second test launch can take focus.
+                // Restore it only in the test harness. Never bypass the normal key-window gate.
+                guard window.isKeyWindow else {
+                    fputs("Shortcut test waiting for the key window.\n", stderr)
+                    window.makeKeyAndOrderFront(nil)
+                    NSApp.activate(ignoringOtherApps:true)
+                    replyHandler(false, nil)
+                    return
+                }
+                if epubContextRegions.isEmpty { fputs("Shortcut test waiting for EPUB layout.\n", stderr) }
                 replyHandler(handlePointer(event) == nil, nil)
             } else {
                 replyHandler(event.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) == true } ?? false, nil)
