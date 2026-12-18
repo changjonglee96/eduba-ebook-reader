@@ -79,7 +79,8 @@ async function verifyTabs(frame){
     const chapter=await until(()=>[...document.querySelectorAll('.tab-reader.active .epub-host iframe')].find(f=>f.contentDocument?.getElementById('chapter-0')),'active chapter');
     chapter.focus();
     await until(()=>document.activeElement===chapter,'focused EPUB');
-    if(!await webkit.messageHandlers.reader.postMessage({method:'testReaderShortcut',args:['2','shift']}))throw Error('Shift+2 not routed');
+    // AppKit receives the restored tab's hit regions on the next layout frame.
+    await until(()=>webkit.messageHandlers.reader.postMessage({method:'testReaderShortcut',args:['2','shift']}),'Shift+2 routing');
   }else if(press(document.body,2))throw Error('PDF Shift+2 not handled');
   await until(()=>document.querySelector('.library-layer:not([inert]) .tab.active'),'active library tab');
   document.querySelector('.library-layer .tab.active .tab-close').click();
