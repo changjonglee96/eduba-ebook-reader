@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -eu
 cd "${0:A:h}"
-version=3.0.3
+version=3.0.4
 name='Eduba Ebook Reader'
 app="$PWD/$name.app"
 output="$PWD/Eduba-Ebook-Reader-$version-$(uname -m).dmg"

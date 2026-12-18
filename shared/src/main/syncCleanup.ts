@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {ledgerName} from './deletionIndex';
 import type {Book} from '../shared/types';
 
 type Deletion = {id:string; bookId:string; kind:string; schemaVersion:number; deletedAt:string; deviceId:string};
@@ -15,14 +16,14 @@ async function version(file:string) {
 // Leave the tombstone for offline peers and remove metadata last so a partial
 // cleanup can be resumed without guessing which files belong to the app.
 export async function pruneDeletedBook(
-  folder:string, deletion:Deletion, books:()=>Book[], hash:(file:string)=>Promise<string>
+  folder:string, deletion:Deletion, books:()=>Book[], hash:(file:string)=>Promise<string>, shared=false
 ) {
   const {id,deletedAt,deviceId} = deletion;
   const cutoff = Date.parse(deletedAt);
   if (!/^[a-f0-9-]{16,128}$/i.test(id) || deletion.schemaVersion!==1 ||
       deletion.kind!=='book' || deletion.bookId!==id || !deviceId || !cutoff || cutoff>Date.now()) return;
   const root = path.join(folder,'books',id);
-  const marker = path.join(root,'tombstones','book.json');
+  const marker = shared ? path.join(folder,ledgerName) : path.join(root,'tombstones','book.json');
   const meta = path.join(root,'metadata.json');
   const directory = async (dir:string) => {
     if (!(await fs.lstat(dir)).isDirectory()) throw new Error('Unsafe sync directory');
@@ -34,7 +35,9 @@ export async function pruneDeletedBook(
   const stamp = await version(marker);
   const revision = await version(meta);
   const read = async (file:string) => JSON.parse(await fs.readFile(file,'utf8'));
-  const remote = await read(marker);
+  const record = await read(marker);
+  if(shared && (record.schemaVersion!==1 || record.books?.[id]!==deletedAt)) return;
+  const remote = shared ? deletion : record;
   const m = await read(meta);
   const older = (date:string) => Date.parse(date)>0 && Date.parse(date)<cutoff;
   if (remote.kind!=='book'||remote.schemaVersion!==1||remote.id!==id||remote.bookId!==id||
@@ -77,4 +80,40 @@ export async function pruneDeletedBook(
     try { await fs.rmdir(path.join(root,sub)) }
     catch(error) { if (!['ENOENT','ENOTEMPTY'].includes((error as NodeJS.ErrnoException).code||'')) throw error }
   }
+}
+
+// Remove only verified legacy markers after the shared index is durable.
+export async function compactMarkers(folder:string, deletion:Deletion, books:()=>Book[]) {
+  const {id,deletedAt}=deletion;
+  const root=path.join(folder,'books',id), dir=path.join(root,'tombstones');
+  const ledger=path.join(folder,ledgerName);
+  const stamp=await version(ledger);
+  if(JSON.parse(await fs.readFile(ledger,'utf8')).books?.[id]!==deletedAt) return;
+  for(const d of [path.join(folder,'books'),root]) if(!(await fs.lstat(d)).isDirectory()) return;
+  const contents=await fs.readdir(root);
+  if(contents.some(n=>n!=='tombstones'&&n!=='.DS_Store')) return;
+  const entries:Entry[]=[];
+  if(contents.includes('tombstones')){
+    if(!(await fs.lstat(dir)).isDirectory()) return;
+    for(const name of await fs.readdir(dir)){
+      const file=path.join(dir,name);
+      entries.push({file,version:await version(file)});
+      if(name==='.DS_Store') continue;
+      const m=JSON.parse(await fs.readFile(file,'utf8'));
+      if(m.schemaVersion!==1||m.bookId!==id||!(Date.parse(m.deletedAt)<=Date.parse(deletedAt))) return;
+      if(m.kind==='book' ? m.id!==id||!/^book( [0-9]+)?\.json$/.test(name)
+        : m.kind!=='annotation'||name!==m.id+'.json') return;
+    }
+  }
+  if(contents.includes('.DS_Store')){
+    const file=path.join(root,'.DS_Store');
+    entries.push({file,version:await version(file)});
+  }
+  for(const entry of entries){
+    if(await version(ledger)!==stamp||await version(entry.file)!==entry.version||
+       books().some(b=>[b.id,b.syncId,b.contentHash,b.fileHash].includes(id))) return;
+    await fs.unlink(entry.file);
+  }
+  if(contents.includes('tombstones')) await fs.rmdir(dir);
+  await fs.rmdir(root);
 }

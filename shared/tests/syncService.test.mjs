@@ -162,6 +162,33 @@ try{
   const offlineFolder=path.join(temp,'reattached-sync'),offlineRoot=path.join(temp,'offline-device');const offline=device(offlineRoot,'device-offline',offlineFolder);offline.state.preferences.sync.enabled=true;await fs.mkdir(path.join(offlineRoot,'books'),{recursive:true});await offline.service.initialize();assert.equal(offline.service.getStatus().state,'error');await fs.mkdir(offlineFolder,{recursive:true});await offline.service.syncNow();assert.equal(offline.service.getStatus().state,'synced');await offline.service.dispose();
   const corruptRoot=path.join(temp,'corrupt-device');await fs.mkdir(corruptRoot,{recursive:true});await fs.writeFile(path.join(corruptRoot,'sync-journal.json'),'{broken');
   const corrupt=device(corruptRoot,'device-corrupt',folder);await corrupt.service.initialize();assert.equal(corrupt.service.getStatus().state,'error');assert.equal((await corrupt.service.syncNow()).state,'error');assert.equal(await fs.readFile(path.join(corruptRoot,'sync-journal.json'),'utf8'),'{broken','corrupt journal is preserved and does not prevent local app startup');await corrupt.service.dispose();
+  // A legacy deletion can be consumed without a book directory, including after restart.
+  {
+    const cloud=path.join(temp,'compact'), local=path.join(temp,'compact-a'), peer=path.join(temp,'compact-b');
+    for(const dir of [cloud,local,peer])await fs.mkdir(dir);
+    const x=device(local,'first',cloud), y=device(peer,'second',cloud,[book(hash,'',100)]);
+    await x.service.initialize();await y.service.initialize();
+    x.state.preferences.sync.enabled=y.state.preferences.sync.enabled=true;
+    const dir=path.join(cloud,'books',hash), ledger=path.join(cloud,'eduba-deleted-books.json');
+    const marker={kind:'book',schemaVersion:1,id:hash,bookId:hash,deletedAt:new Date().toISOString(),deviceId:'first'};
+    await fs.mkdir(path.join(dir,'tombstones'),{recursive:true});
+    await fs.writeFile(path.join(dir,'tombstones/book.json'),JSON.stringify(marker));
+    for(let i=0;i<2;i++){
+      assert.equal((await x.service.syncNow()).state,'synced');
+      assert.equal(JSON.parse(await fs.readFile(ledger)).books[hash],marker.deletedAt);
+      await assert.rejects(fs.stat(dir),{code:'ENOENT'});
+    }
+    assert.equal((await y.service.syncNow()).state,'synced');
+    assert.equal(y.state.books.length,0);
+    await x.service.dispose();await y.service.dispose();
+    const restarted=device(local,'first',cloud);
+    await restarted.service.initialize();restarted.state.preferences.sync.enabled=true;
+    assert.equal((await restarted.service.syncNow()).state,'synced');
+    assert.deepEqual(JSON.parse(await fs.readFile(ledger)).books,{});
+    assert.deepEqual(await fs.readdir(path.join(cloud,'books')),[]);
+    await restarted.service.dispose();
+  }
+
   // Library folders sync: create/nest, book moves, rename on the other Mac, delete (contents move up), newer edit wins.
   {
     const shared=path.join(temp,'folders-shared'),rootC=path.join(temp,'mac-c'),rootD=path.join(temp,'mac-d');

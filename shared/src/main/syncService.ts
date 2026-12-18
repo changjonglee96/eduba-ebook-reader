@@ -1,4 +1,5 @@
-import {pruneDeletedBook} from './syncCleanup';
+import {batch,loadIndex,canRetire,ledgerName} from './deletionIndex';
+import {compactMarkers,pruneDeletedBook} from './syncCleanup';
 import {message} from '../shared/i18n';
 import fs from 'node:fs/promises';
 import {constants,watch as watchFs,type FSWatcher} from 'node:fs';
@@ -13,7 +14,7 @@ type SyncFile={name:string;size:number;sha256:string;updatedAt?:string;deviceId?
 type SyncMetadata={finished?:boolean;schemaVersion:number;bookId:string;deviceId:string;title:string;author:string;folderId?:string|null;format:Format;sourceFormat?:Format;metadataEdited?:boolean;derivedFromBookId?:string;cover?:string;addedAt:number;updatedAt:string;contentHash:string;settings?:unknown;file?:SyncFile;sourceFile?:SyncFile};
 type PositionRecord={schemaVersion:number;bookId:string;deviceId:string;location:{type:string;value:string};progress?:number;updatedAt:string};
 type SyncAnnotation=Annotation&{schemaVersion:number;bookId:string;deviceId:string;updatedAt:string};
-type Tombstone={schemaVersion:number;id:string;bookId:string;deletedAt:string;deviceId:string;kind:'annotation'|'book'};
+type Tombstone={receipt?:string;schemaVersion:number;id:string;bookId:string;deletedAt:string;deviceId:string;kind:'annotation'|'book'};
 // Library folders: folders/<id>.json holds the latest record per folder; a deleted folder is the same record
 // with deleted:true (its tombstone). Newer updatedAt wins, device id breaks ties.
 type FolderRecord={schemaVersion:number;kind:'folder';id:string;name:string;parentId:string|null;createdAt:number;updatedAt:string;deviceId:string;deleted?:boolean};
@@ -189,20 +190,31 @@ export class SyncService extends EventEmitter{
       await this.ensureLocalHashes();
       if(await this.mergeFolders(folder))changed=true;
       const observed=new Map<string,SyncAnnotation>();
+      const index=await loadIndex(folder);
+      const before=json(index);
+      const pending=this.journal.books.filter(t=>!t.receipt||!index.retired.includes(t.receipt));
+      if(pending.length!==this.journal.books.length){this.journal.books=pending;changed=true}
       const localDeletions=new Map(this.journal.books.map(item=>[item.id,item]));
-      const alreadyPublished=new Set<string>();
+
       const cleanupCandidates=new Set<string>();
       const entries=await fs.readdir(path.join(folder,'books'),{withFileTypes:true});
-      for(const entry of entries){if(!entry.isDirectory()||!safeId(entry.name))continue;const stableId=entry.name;const dir=this.bookFolder(folder,stableId);
-        const tombstonePath=path.join(dir,'tombstones','book.json');const remoteTombstone=await readJson<Tombstone>(tombstonePath);const localTombstone=localDeletions.get(stableId);if(remoteTombstone&&(remoteTombstone.schemaVersion!==SCHEMA_VERSION||remoteTombstone.kind!=='book'||remoteTombstone.id!==stableId||remoteTombstone.bookId!==stableId||!time(remoteTombstone.deletedAt)||typeof remoteTombstone.deviceId!=='string'))throw new Error(message('error.syncRead',{file:'book.json'}));
-        const bookTombstone=localTombstone&&(!remoteTombstone||versionWins(localTombstone.deletedAt,localTombstone.deviceId,remoteTombstone.deletedAt,remoteTombstone.deviceId))?localTombstone:remoteTombstone;
-        const metadata=await readJson<SyncMetadata>(path.join(dir,'metadata.json'));
+      const dirs=new Set(entries.filter(e=>e.isDirectory()&&safeId(e.name)).map(e=>e.name));
+      for(const stableId of new Set([...dirs,...Object.keys(index.books),...localDeletions.keys()])){
+        if(!safeId(stableId))throw Error('Invalid book ID');
+        const present=dirs.has(stableId);
+        const dir=this.bookFolder(folder,stableId);
+        const tombstonePath=path.join(dir,'tombstones','book.json');const remoteTombstone=present?await readJson<Tombstone>(tombstonePath):null;const localTombstone=localDeletions.get(stableId);if(remoteTombstone&&(remoteTombstone.schemaVersion!==SCHEMA_VERSION||remoteTombstone.kind!=='book'||remoteTombstone.id!==stableId||remoteTombstone.bookId!==stableId||!time(remoteTombstone.deletedAt)||typeof remoteTombstone.deviceId!=='string'))throw new Error(message('error.syncRead',{file:'book.json'}));
+        let bookTombstone=localTombstone&&(!remoteTombstone||versionWins(localTombstone.deletedAt,localTombstone.deviceId,remoteTombstone.deletedAt,remoteTombstone.deviceId))?localTombstone:remoteTombstone;
+        const indexed=index.books[stableId];
+        if(indexed&&time(indexed)>time(bookTombstone?.deletedAt)){
+          bookTombstone={kind:'book',schemaVersion:1,bookId:stableId,id:stableId,deletedAt:indexed,deviceId:'index'};
+        }
+        const metadata=present?await readJson<SyncMetadata>(path.join(dir,'metadata.json')):null;
         if(metadata&&(metadata.schemaVersion!==SCHEMA_VERSION||metadata.bookId!==stableId))throw new Error(message('error.syncRead',{file:'metadata.json'}));
         const localBeforeMerge=this.host.getState().books.find(book=>this.cloudId(book)===stableId);
         if(bookTombstone){const remoteRevived=metadata&&versionWins(metadata.updatedAt,metadata.deviceId,bookTombstone.deletedAt,bookTombstone.deviceId);const localRevived=localBeforeMerge&&versionWins(localBeforeMerge.metadataUpdatedAt||localBeforeMerge.addedAt,localBeforeMerge.metadataDeviceId||'',bookTombstone.deletedAt,bookTombstone.deviceId);
           if(!remoteRevived&&!localRevived){
-            if(metadata)cleanupCandidates.add(stableId);
-            if(remoteTombstone===bookTombstone)alreadyPublished.add(stableId);
+            if(present)cleanupCandidates.add(stableId);
             if(bookTombstone.deletedAt!==localTombstone?.deletedAt||bookTombstone.deviceId!==localTombstone?.deviceId){this.journal.books=this.journal.books.filter(item=>item.id!==stableId);this.journal.books.push(bookTombstone);changed=true}if(localBeforeMerge){this.host.removeBook(localBeforeMerge.id);changed=true}continue}
           this.journal.books=this.journal.books.filter(item=>item.id!==stableId);if(remoteTombstone)await fs.rm(tombstonePath,{force:true});changed=true;
         }
@@ -245,7 +257,6 @@ export class SyncService extends EventEmitter{
           const incoming={...annotation,bookId:local.id};if(!existing||versionWins(annotation.updatedAt||annotation.createdAt,annotation.deviceId,existing.updatedAt||existing.createdAt,existing.deviceId||'')){this.host.upsertAnnotation(incoming);changed=true}}}catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error}
       }
       for(const item of this.journal.annotations){const book=this.host.getState().books.find(candidate=>this.cloudId(candidate)===item.bookId);if(!book)continue;await atomicWrite(path.join(this.bookFolder(folder,item.bookId),'tombstones',`${item.id}.json`),json(item),this.host.deviceId)}
-      for(const item of this.journal.books)if(!alreadyPublished.has(item.id))await atomicWrite(path.join(this.bookFolder(folder,item.id),'tombstones','book.json'),json(item),this.host.deviceId);
       await this.exportLocal(folder,preferences,observed);
       await this.exportFolders(folder);
       if(changed)await this.saveJournal();
@@ -255,12 +266,35 @@ export class SyncService extends EventEmitter{
       if(syncPrefs)syncPrefs.lastSyncAt=lastSyncAt;
       try{await this.host.persist()}
       catch(error){if(syncPrefs)syncPrefs.lastSyncAt=prior;throw error}
+      const snapshot=Object.fromEntries(this.journal.books.map(t=>[t.id,t.deletedAt]));
+      const digest=batch(snapshot);
+      if(digest!==batch(index.books)){
+        index.books=snapshot;
+        index.confirmedBy=[];
+      }
+      if(this.journal.books.length){
+        if(this.journal.books.some(t=>t.receipt!==digest)){
+          for(const t of this.journal.books)t.receipt=digest;
+          await this.saveJournal();
+        }
+        if(!index.confirmedBy.includes(this.host.deviceId))index.confirmedBy.push(this.host.deviceId);
+        if(await canRetire(folder,index)){
+          index.retired.push(digest);
+          index.books={};
+          index.confirmedBy=[];
+        }
+      }
+      if(before!==json(index)){
+        if(before!==json(await loadIndex(folder)))throw Error('Concurrent deletion index change');
+        await atomicWrite(path.join(folder,ledgerName),json(index),this.host.deviceId);
+      }
       // Do not purge until the merged library and deletion journal are durable.
       for (const deletion of this.journal.books) {
         if (!cleanupCandidates.has(deletion.id)) continue;
         if (this.host.getState().preferences.sync?.folderPath!==folder) break;
         try {
-          await pruneDeletedBook(folder,deletion,()=>this.host.getState().books,hashFile);
+          await pruneDeletedBook(folder,deletion,()=>this.host.getState().books,hashFile,true);
+          await compactMarkers(folder,deletion,()=>this.host.getState().books);
         } catch (error) {
           console.warn('Deferred deleted book cleanup', (error as NodeJS.ErrnoException).code);
         }
