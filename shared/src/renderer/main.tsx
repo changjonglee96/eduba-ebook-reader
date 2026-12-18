@@ -263,7 +263,8 @@ function App({initialStore}:{initialStore:Store}){
   useLayoutEffect(()=>{if(!active&&libraryElement.current)libraryElement.current.scrollTop=libraryScroll.current},[active,editSession]);
   useEffect(()=>{const listener=(e:KeyboardEvent)=>{
     // In-place Markdown editing keeps the Reader controls live; other editors own the keyboard.
-    if(!active||(editSession&&editSession.format!=='md'))return;
+    if(!active){if(tabKeyRef.current(e))e.preventDefault();return}
+    if(editSession&&editSession.format!=='md')return;
     if(searchKeyRef.current(e)){e.preventDefault();return}
     if(e.metaKey&&!e.ctrlKey&&!e.altKey&&e.code==='KeyF'){ // Cmd+Ctrl+F stays full screen
       e.preventDefault();openSearch();return} // e.code: works with Korean input active
@@ -393,9 +394,21 @@ function App({initialStore}:{initialStore:Store}){
     const step=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!step)return false;
     goNote(current+step);return true;
   }
+  // Shifted number keys produce punctuation, so use the physical key in both documents.
+  function tabKey(e:KeyboardEvent){
+    if(!e.shiftKey||e.metaKey||e.altKey||e.ctrlKey||e.isComposing||e.defaultPrevented||
+       editSession||flightBusy.current||!/^Digit[1-9]$/.test(e.code))return false;
+    const target=e.target as HTMLElement|null;
+    if(target?.isContentEditable||target?.closest?.('input,textarea,select,[role="textbox"],[role="dialog"]'))return false;
+    const tab=tabs[Number(e.code.slice(-1))-1];
+    if(!tab)return false;
+    if(!e.repeat)switchTab(tab.id);
+    return true;
+  }
+  const tabKeyRef=useRef(tabKey);tabKeyRef.current=tabKey;
   // Handles search keys from the window and from EPUB iframes; returns true when the key was consumed.
   function searchKey(e:KeyboardEvent){
-    if(noteKey(e))return true;
+    if(tabKey(e)||noteKey(e))return true;
     if(!searchOpen||!results.length||e.defaultPrevented)return false;
     const target=e.target as Element|null;
     if(!target?.closest?.('.search-panel'))return false;
@@ -450,7 +463,7 @@ function App({initialStore}:{initialStore:Store}){
       }
       if(action.index===8){updateSettings({pdfFit:'width',pdfZoom:1});return}
     }
-    if(tabs[action.index])switchTab(tabs[action.index].id);
+
   };
   useEffect(()=>window.reader.onTabAction(action=>tabActionRef.current(action)),[]);
   // Cmd +/- step the reading font size by one slider step (PDF: zoom by 10%); Cmd 0 fits the height in EPUB/PDF and resets font size elsewhere.

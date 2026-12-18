@@ -63,6 +63,29 @@ for(const [index,mode] of [[0,'single'],[1,'spread'],[2,'scroll']]){
   await until(()=>stage.style.getPropertyValue('--content-width')==='100%','Fit width');
   if(size!==stage.style.getPropertyValue('--reader-size'))throw Error('Fit changed font size');
 }
+async function verifyTabs(frame){
+  const press=(target,n)=>target.dispatchEvent(new target.ownerDocument.defaultView.KeyboardEvent('keydown',{
+    key:n===1?'!':'@',code:'Digit'+n,shiftKey:true,bubbles:true,cancelable:true
+  }));
+  window.nativeReaderEvent('TabAction',{type:'new'});
+  await until(()=>document.querySelector('.library-layer:not([inert]) .tab.active'),'active library tab');
+  const input=document.createElement('input');
+  document.body.appendChild(input);
+  if(!press(input,1))throw Error('Intercepted shifted punctuation');
+  input.remove();
+  press(document.body,1);
+  await selector('.reader-layer:not(.reader-parked) .tab:first-child.active');
+  if(frame){
+    const chapter=await until(()=>[...document.querySelectorAll('.tab-reader.active .epub-host iframe')].find(f=>f.contentDocument?.getElementById('chapter-0')),'active chapter');
+    chapter.focus();
+    await until(()=>document.activeElement===chapter,'focused EPUB');
+    if(!await webkit.messageHandlers.reader.postMessage({method:'testReaderShortcut',args:['2','shift']}))throw Error('Shift+2 not routed');
+  }else if(press(document.body,2))throw Error('PDF Shift+2 not handled');
+  await until(()=>document.querySelector('.library-layer:not([inert]) .tab.active'),'active library tab');
+  document.querySelector('.library-layer .tab.active .tab-close').click();
+  await selector('.reader-layer:not(.reader-parked) .book-stage');
+}
+await until(()=>visible(0),'after mode');await verifyTabs(true);
 await searchFor('나무 사이로');
 await until(()=>[...document.querySelectorAll('.book-stage iframe')].some(frame=>frame.contentWindow.CSS.highlights.get('folio-search')?.size),'EPUB search range');
 dismissSearch();
@@ -98,6 +121,12 @@ await until(() => !document.querySelector('.reader-layer:not(.reader-parked)') &
 await until(() => document.querySelector('.pdf-page canvas')?.width > 100 &&
   document.querySelector('.pdf-text-layer')?.textContent?.includes('Eduba PDF fixture'), 'PDF page and text');
 await until(()=>!document.querySelector('.book-flight'),'PDF transition');
+for(const [n,mode] of [[1,'single'],[2,'spread'],[3,'scroll']]){
+  await cmd(n);await selector('.book-stage.mode-'+mode);
+}
+await cmd(0);await cmd(9);
+await verifyTabs();
+await until(()=>document.querySelector('.pdf-page canvas')?.width>100,'PDF after tab switch');
 const originalCanvas=document.querySelector('.pdf-page canvas');
 await searchFor('Eduba');
 await selector('.pdf-search-hit');

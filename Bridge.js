@@ -152,9 +152,10 @@
     if (!doc || !inner) return false;
     const target = doc.activeElement ?? doc.body;
     if (!target || target.closest('a,button,input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="link"]')) return false;
+    const tabKey = /^[1-9]$/.test(key);
     const readingArea = frame.closest('.reading-area');
     return readingArea ? !readingArea.dispatchEvent(new KeyboardEvent('keydown', {
-      key, repeat:repeated, bubbles:true, cancelable:true
+      key, code:tabKey ? "Digit"+key : key, shiftKey:tabKey, repeat:repeated, bubbles:true, cancelable:true
     })) : false;
   }});
   // WKWebView can complete selection in an EPUB frame without forwarding mouseup to its document.

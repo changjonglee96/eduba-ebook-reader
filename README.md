@@ -103,7 +103,7 @@ In EPUBs, ⌘0 and ⌘9 turn on independent height and width settings for the cu
 | --- | --- |
 | ← / ↑, → / ↓ | Previous/next page in paged views, or move in Scroll. Focused search or annotation results use arrows for result navigation. |
 | ⌘T | Open a new tab |
-| ⌘1–⌘9 | Switch to a numbered tab (EPUB and PDF shortcuts below take priority) |
+| ⇧1–⇧9 | Switch tabs by number. In text fields and editors, Shift still types symbols. |
 | ⌘1 / ⌘2 / ⌘3 in EPUB and PDF | Single Page / Two Pages / Scroll |
 | ⌘0 / ⌘9 in EPUB and PDF | Fit height / fit width |
 | ⌘W | Close the open book, or close its tab from the Library |
@@ -188,7 +188,7 @@ EPUB에서 ⌘0과 ⌘9는 현재 보기의 높이와 너비를 각각 창에 �
 | --- | --- |
 | ← / ↑, → / ↓ | 페이지 보기에서 이전·다음 페이지, 스크롤 보기에서 화면 이동. 검색·하이라이트 목록에 초점이 있으면 결과 사이를 이동합니다. |
 | ⌘T | 새 탭 |
-| ⌘1–⌘9 | 번호로 탭 전환 (EPUB과 PDF에서는 아래 단축키 우선) |
+| ⇧1–⇧9 | 번호로 탭 전환. 입력창과 편집기에서는 기호를 입력합니다. |
 | EPUB과 PDF에서 ⌘1 / ⌘2 / ⌘3 | 한 페이지 / 두 페이지 / 스크롤 |
 | EPUB과 PDF에서 ⌘0 / ⌘9 | 높이에 맞추기 / 너비에 맞추기 |
 | ⌘W | 열린 책 닫기. 서재에서는 해당 탭 닫기 |

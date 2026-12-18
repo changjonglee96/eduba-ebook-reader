@@ -52,6 +52,9 @@ type ReaderProps={onPageClick?:(y:number)=>void;book:Book;toc:TocItem[];settings
 export function Reader({onPageClick,book,toc,settingsOpen,editing,draftText,annotations,onPosition,onNav,onToc,onAnnotate,onDeleteAnnotation,onFootnoteControl,onReady,onError,tocOpen=false,onTocCurrent,keyIntercept}:ReaderProps){
   const locale=useLocale();
   const pageClickRef=useRef(onPageClick);
+  // A chapter can mount in a parked tab. Resolve the active handler at keydown.
+  const keyHandler=useRef(keyIntercept);
+  keyHandler.current=keyIntercept;
   const stage=useRef<HTMLDivElement>(null);
   const host=useRef<HTMLDivElement>(null);
   const html=useRef<HTMLDivElement>(null);
@@ -507,7 +510,7 @@ export function Reader({onPageClick,book,toc,settingsOpen,editing,draftText,anno
         contents.document.addEventListener('contextmenu',(event:MouseEvent)=>epubContext(event,contents));
         contents.document.addEventListener('mousedown',(event:MouseEvent)=>{if(event.detail>1&&(event.target===contents.document.body||event.target===contents.document.documentElement)&&!Array.from(contents.document.body.childNodes as NodeListOf<ChildNode>).some(node=>node.nodeType===3&&node.textContent?.trim()))event.preventDefault();setMenu(null);setNote(null)});
         contents.document.addEventListener('pointerdown',()=>closeFootnote());
-        contents.document.addEventListener('keydown',(event:KeyboardEvent)=>{if(event.key==='Escape'){setMenu(null);setNote(null);closeFootnote()}if(keyIntercept?.current?.(event)){event.preventDefault();return}const direction=pageDirection(event);if(direction){event.preventDefault();if(settingsRef.current.mode==='scroll')scrollViewport(direction==='next'?1:-1);else (direction==='next'?r.next:r.prev).call(r)}});
+        contents.document.addEventListener('keydown',(event:KeyboardEvent)=>{if(event.key==='Escape'){setMenu(null);setNote(null);closeFootnote()}if(keyHandler.current?.current?.(event)){event.preventDefault();return}const direction=pageDirection(event);if(direction){event.preventDefault();if(settingsRef.current.mode==='scroll')scrollViewport(direction==='next'?1:-1);else (direction==='next'?r.next:r.prev).call(r)}});
         contents.document.addEventListener('click',(event:MouseEvent)=>{
           const link=(event.target as Element)?.closest?.('a[href]') as HTMLAnchorElement|null;
           const href=link?.getAttribute('href');if(!link||!href||/^(?:[a-z]+:)?\/\//i.test(href)||/^(mailto:|tel:)/i.test(href))return;

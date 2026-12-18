@@ -670,9 +670,11 @@ final class ReaderHost: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
     private func handlePointer(_ event: NSEvent) -> NSEvent? {
         if event.type == .keyDown && window.isKeyWindow {
             if event.keyCode == 53 { sendSelectionPointer("escape",point:.zero) }
-            if !epubContextRegions.isEmpty,
-               event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
-               let key = readerArrowKeys[event.keyCode] {
+            let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+            let digits: [UInt16:String] = [18:"1",19:"2",20:"3",21:"4",23:"5",22:"6",26:"7",28:"8",25:"9"]
+            let readerKey = modifiers.isEmpty ? readerArrowKeys[event.keyCode]
+                : (modifiers == .shift ? digits[event.keyCode] : nil)
+            if !epubContextRegions.isEmpty, let key = readerKey {
                 web.callAsyncJavaScript("return nativeEPUBArrowKey(key, repeated)",
                     arguments: ["key":key, "repeated":event.isARepeat], in:nil, in:.page) { [weak self] result in
                     guard let self, (try? result.get() as? Bool) != true, self.window.isKeyWindow else { return }
@@ -855,11 +857,16 @@ final class ReaderHost: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
         } else if method == "testReaderShortcut", smoke != nil,
                   let digit = args.first as? String,
                   let keyCode = ["1":18, "2":19, "3":20, "9":25, "0":29][digit] {
-            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command],
+            let shifted = args.count == 2 && args.last as? String == "shift"
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: shifted ? [.shift] : [.command],
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                 context: nil, characters: digit, charactersIgnoringModifiers: digit,
                 isARepeat: false, keyCode: UInt16(keyCode))
-            replyHandler(event.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) == true } ?? false, nil)
+            if shifted, let event {
+                replyHandler(handlePointer(event) == nil, nil)
+            } else {
+                replyHandler(event.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) == true } ?? false, nil)
+            }
         } else if method == "windowAudit", smoke != nil, environment["EDUBA_NATIVE_TEST_WINDOW_STATE"] == "1" {
             switch args.first as? String {
             case "close":
