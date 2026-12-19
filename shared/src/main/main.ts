@@ -15,8 +15,25 @@ import {COVER_SCHEME,initCovers,storeCover,coverDataUrl,coverFile,pruneCovers,ha
 import {readAppleBooks,packageAppleBook,checkAppleBooksAccess,appleHighlightColor,appleBooksSettingsUrl} from './appleBooks';
 import {promisify} from 'node:util';
 import type {LibraryFolder,Annotation,Book,Store,ImportResult,Format,SyncPreferences,SyncStatus} from '../shared/types';
-import {normalizeSettings,normalizeReaderDefaults,newBookSettings,adjustableKeys,MODES,type LayoutDimensions,type Mode} from '../shared/types';
+import {normalizeSettings,normalizeReaderDefaults,initialReaderSettings,adjustableKeys,MODES,type LayoutDimensions,type Mode} from '../shared/types';
 import {hashFile,SyncService} from './syncService';
+
+// Follow the folder relocation on this Mac and any updated Mac sharing iCloud Drive.
+async function resolveMovedSyncFolder(saved?:string):Promise<string>{
+  if(typeof saved!=='string'||!saved)return '';
+  const cloud=path.join(os.homedir(),'Library','Mobile Documents','com~apple~CloudDocs');
+  if(path.resolve(saved)!==cloud)return saved;
+  // The native host build substitutes the product display name in this module.
+  const destination=path.join(cloud,['Eduba','Reader'].join(' '));
+  try{
+    const marker=JSON.parse(await fs.readFile(path.join(destination,'eduba-sync-migration.json'),'utf8'));
+    if(marker.schemaVersion===1&&marker.source==='icloud-drive-root'){
+      const [books,devices,folders,version]=await Promise.all(['books','devices','folders','sync-version.json'].map(name=>fs.lstat(path.join(destination,name))));
+      if(books.isDirectory()&&devices.isDirectory()&&folders.isDirectory()&&version.isFile())return destination;
+    }
+  }catch{/* The selected root is still valid when no completed relocation exists. */}
+  return saved;
+}
 
 protocol.registerSchemesAsPrivileged([{scheme:'eduba-edit',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}},{scheme:COVER_SCHEME,privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
 
@@ -88,7 +105,7 @@ async function init(){
   db.preferences.locale=db.preferences.locale==='en'?'en':'ko';setLocale(db.preferences.locale);
   db.preferences.readerDefaults=normalizeReaderDefaults(db.preferences.readerDefaults);
   const savedSync=db.preferences.sync;
-  db.preferences.sync={enabled:!!savedSync?.enabled,folderPath:typeof savedSync?.folderPath==='string'?savedSync.folderPath:'',syncBookFiles:!!savedSync?.syncBookFiles,deviceId:savedSync?.deviceId||crypto.randomUUID(),lastSyncAt:savedSync?.lastSyncAt};
+  db.preferences.sync={enabled:!!savedSync?.enabled,folderPath:await resolveMovedSyncFolder(savedSync?.folderPath),syncBookFiles:!!savedSync?.syncBookFiles,deviceId:savedSync?.deviceId||crypto.randomUUID(),lastSyncAt:savedSync?.lastSyncAt};
   let repaired=false;
   for(const book of db.books){
     book.settings=normalizeSettings(book.settings);
@@ -149,7 +166,7 @@ function importBookPaths(paths:unknown[]):Promise<ImportResult>{
         const fileHash=ext==='mobi'?await hashFile(sourcePath,AbortSignal.timeout(120000)):contentHash;const duplicate=db.books.find(book=>book.contentHash===contentHash);
         if(duplicate){let changed=false;let available=false;if(duplicate.fileName)try{await fs.access(file(duplicate.fileName));available=true}catch{}if(!available){const name=`${duplicate.id}.${finalExt}`;await fs.copyFile(sourcePath,file(name));duplicate.fileName=name;duplicate.fileHash=fileHash;duplicate.syncMissing=false;changed=true}if(ext==='mobi'&&!duplicate.sourceFileName){const originalName=`${duplicate.id}.original.mobi`;await fs.copyFile(source,file(originalName));duplicate.sourceFileName=originalName;duplicate.sourceFormat='mobi';changed=true}if(changed)imported.push(duplicate);else result.duplicates++;continue}
         const collision=db.books.some(book=>book.id===contentHash||book.syncId===contentHash);const id=collision?crypto.randomUUID():contentHash;const name=`${id}.${finalExt}`;await fs.copyFile(sourcePath,file(name));const sourceFileName=ext==='mobi'?`${id}.original.mobi`:undefined;if(sourceFileName)await fs.copyFile(source,file(sourceFileName));
-        const book:Book={id,syncId:collision?id:undefined,title:path.basename(source,path.extname(source)),author:'저자 미상',format:finalExt,fileName:name,addedAt:Date.now(),lastOpenedAt:0,position:'',contentHash,fileHash,sourceFileName,sourceFormat:ext==='mobi'?'mobi':undefined,metadataUpdatedAt:new Date().toISOString(),metadataDeviceId:syncPrefs().deviceId,settings:newBookSettings(db.preferences.readerDefaults,finalExt==='pdf'?'scroll':undefined)};
+        const book:Book={id,syncId:collision?id:undefined,title:path.basename(source,path.extname(source)),author:'저자 미상',format:finalExt,fileName:name,addedAt:Date.now(),lastOpenedAt:0,position:'',contentHash,fileHash,sourceFileName,sourceFormat:ext==='mobi'?'mobi':undefined,metadataUpdatedAt:new Date().toISOString(),metadataDeviceId:syncPrefs().deviceId,settings:initialReaderSettings(finalExt,db.preferences.readerDefaults)};
         db.books.unshift(book);imported.push(book);
       }catch(error){result.failures.push(error instanceof Error&&error.message.startsWith('eduba-i18n:')?error.message:message('import.failedFile',{name:path.basename(source)}))}
       finally{if(convertedPath)await fs.rm(convertedPath,{force:true}).catch(()=>{})}
@@ -406,6 +423,11 @@ app.whenReady().then(async()=>{
   ipcMain.handle('set-reader-default',async(_event,mode:unknown,values:unknown)=>{
     if(!MODES.includes(mode as Mode)||!values||typeof values!=='object')throw new Error(message('error.sync'));
     const m=mode as Mode,incoming=values as Partial<LayoutDimensions>&{theme?:unknown;backdrop?:unknown},chosen:Partial<LayoutDimensions>={};
+    if('pdfProfile' in incoming){
+      const prefs=db.preferences.readerDefaults;
+      db.preferences.readerDefaults=normalizeReaderDefaults({...prefs,pdfModes:{...prefs?.pdfModes,[m]:incoming.pdfProfile}});
+      await persist();return db.preferences.readerDefaults;
+    }
     for(const key of adjustableKeys(m)){const value=incoming[key];if(key==='align'?value==='left'||value==='justify':key==='fitWidth'||key==='fitHeight'?typeof value==='boolean':typeof value==='number'&&Number.isFinite(value))(chosen as Record<string,unknown>)[key]=value}
     db.preferences.readerDefaults=normalizeReaderDefaults({...db.preferences.readerDefaults,theme:incoming.theme??db.preferences.readerDefaults?.theme,backdrop:incoming.backdrop??db.preferences.readerDefaults?.backdrop,[m]:{...normalizeSettings({}).layoutByMode[m],...db.preferences.readerDefaults?.[m],...chosen}});
     await persist();return db.preferences.readerDefaults;
@@ -457,7 +479,8 @@ app.whenReady().then(async()=>{
   ipcMain.handle('save-sync-preferences',async(_event,patch:Partial<Pick<SyncPreferences,'enabled'|'syncBookFiles'|'folderPath'>>)=>{
     if(patch.folderPath){const selected=path.resolve(patch.folderPath);if(overlapsPath(root,selected)||overlapsPath(selected,root))throw new Error(message('error.folderOverlap'))}
     return syncService.mutateLocal(async()=>{
-      db.preferences.sync={...syncPrefs(),...patch};
+      const resolved=patch.folderPath?await resolveMovedSyncFolder(patch.folderPath):patch.folderPath;
+      db.preferences.sync={...syncPrefs(),...patch,...(resolved!==undefined?{folderPath:resolved}:{})};
       await persist();
       await syncService.configureWatcher();
       return syncPrefs();

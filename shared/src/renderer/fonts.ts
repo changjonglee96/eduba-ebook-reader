@@ -27,7 +27,7 @@ export function readerFontFaces(settings:Settings){
     @font-face { font-family:${JSON.stringify(readerFontFamily(settings))}; src:${korean};
       unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7AF,U+D7B0-D7FF; }
     @font-face { font-family:${JSON.stringify(readerFontFamily(settings))}; src:${latin};
-      unicode-range:U+0000-024F,U+0300-036F,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF,U+AB30-AB6F; }
+      unicode-range:U+0000-024F,U+0300-036F,U+1E00-1EFF,U+2018-201F,U+2C60-2C7F,U+A720-A7FF,U+AB30-AB6F; }
     /* Keep Greek and polytonic Greek out of the full-width CJK fallback. */
     @font-face { font-family:${JSON.stringify(readerFontFamily(settings))};
       src:local("TimesNewRomanPSMT"),local("Times New Roman"),local("Palatino-Roman");

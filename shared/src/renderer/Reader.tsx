@@ -1,3 +1,4 @@
+import {epubBytes} from './epubBytes';
 import {edubaTypography} from './edubaTypography';
 import {literalQuery,locate,markText,textRuns} from './searchRanges';
 import {connectSupplementarySections,continuousBoundaryLoader} from './epubAdapter';
@@ -18,6 +19,7 @@ import ePub from 'epubjs';
 import {renderMarkdownDocument} from './markdown';
 import DOMPurify from 'dompurify';
 import {PdfReader} from './PdfReader';
+import {EpubPaperReader} from './EpubPaperReader';
 import {Trash2,X,MessageSquare} from 'lucide-react';
 import type {Book,Annotation,Settings} from '../shared/types';
 import {modeLayout} from '../shared/types';
@@ -49,7 +51,12 @@ type NoteState=SelectionTarget&{x:number;y:number;draft:string};
 type FootnoteState={id:number;html:string;x:number;y:number;anchorX:number;anchorY:number;phase:'enter'|'open'|'exit'};
 type ReaderProps={onPageClick?:(y:number)=>void;book:Book;toc:TocItem[];settingsOpen:boolean;editing:boolean;draftText:string|null;annotations:Annotation[];onPosition:(s:string)=>void;onNav:(n:Navigation)=>void;onToc:(items:TocItem[])=>void;onAnnotate:(a:Annotation)=>Promise<void>;onDeleteAnnotation:(id:string)=>Promise<void>;onFootnoteControl:(dismiss:(()=>boolean)|null)=>void;onReady:()=>void;onError:(s:string)=>void;tocOpen?:boolean;onTocCurrent?:(href:string|null)=>void;keyIntercept?:React.RefObject<(event:KeyboardEvent)=>boolean>};
 
-export function Reader({onPageClick,book,toc,settingsOpen,editing,draftText,annotations,onPosition,onNav,onToc,onAnnotate,onDeleteAnnotation,onFootnoteControl,onReady,onError,tocOpen=false,onTocCurrent,keyIntercept}:ReaderProps){
+export function Reader(props:ReaderProps){
+  if(props.book.format==='epub'&&props.book.settings.epubPageStyle==='pdf')return <EpubPaperReader {...props}/>;
+  return <StandardReader {...props}/>;
+}
+
+function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,annotations,onPosition,onNav,onToc,onAnnotate,onDeleteAnnotation,onFootnoteControl,onReady,onError,tocOpen=false,onTocCurrent,keyIntercept}:ReaderProps){
   const locale=useLocale();
   const pageClickRef=useRef(onPageClick);
   // A chapter can mount in a parked tab. Resolve the active handler at keydown.
@@ -460,7 +467,7 @@ export function Reader({onPageClick,book,toc,settingsOpen,editing,draftText,anno
     const tocFragments=new Map<string,boolean>();
     const destroy=()=>{detachBoundary();for(const discard of pendingSearchViews)discard();pendingSearchViews.clear();try{locationBook?.destroy()}catch{}try{for(const contents of r?.getContents?.()||[])pageClickCleanups.get(contents.document)?.()}catch{}try{if(r?.manager?.stage)r.destroy()}catch{}try{epub?.destroy()}catch{}};
     const start=async()=>{
-      const data=await window.reader.read(book.id);if(disposed)return;
+      const data=await epubBytes(book);if(disposed)return;
       epub=ePub(data);await Promise.all([epub.ready,epub.opened]);if(disposed)return;
       connectSupplementarySections(epub.spine.spineItems);
       onToc((epub.navigation?.toc||[]).map((item:any):TocItem=>normalizeTocItem(item)).filter((item:TocItem)=>item.href||item.subitems.length));
@@ -906,28 +913,34 @@ export function Reader({onPageClick,book,toc,settingsOpen,editing,draftText,anno
             const block=root?.querySelectorAll(searchBlocks)[Number(result.location)];
             if(!root||!block)return;
             const pattern=literalQuery(result.query||'');
+            let matchIndex=0;
+            const requestedMatch=Number(result.anchor)||0;
             for(const nodes of textRuns(block)){
               if(nodes[0].parentElement?.closest(searchBlocks)!==block)continue;
-              const hit=pattern.exec(nodes.map(node=>node.data).join(''));
-              if(!hit)continue;
-              const mark=markText(nodes,hit.index,hit.index+hit[0].length);
-              const inset=Math.max(0,76-parseFloat(getComputedStyle(root).paddingTop));
-              if(mark)textPagination.current?.go(mark,inset);
-              break;
+              pattern.lastIndex=0;
+              const text=nodes.map(node=>node.data).join('');
+              for(const hit of text.matchAll(pattern)){
+                if(matchIndex++!==requestedMatch)continue;
+                const mark=markText(nodes,hit.index,hit.index+hit[0].length);
+                const inset=Math.max(0,76-parseFloat(getComputedStyle(root).paddingTop));
+                if(mark)textPagination.current?.go(mark,inset);
+                return;
+              }
             }
           });
         };
         onNav({scroll:direction=>moveText(direction),next:()=>moveText(1),prev:()=>moveText(-1),go:goText,goToc:href=>{setMenu(null);const id=decodeURIComponent(href.replace(/^#/,''));const target=html.current?.querySelector('#'+CSS.escape(id)) as HTMLElement|null;if(target)textPagination.current?.go(target)},clearSearch:clearTextSearch,goSearch:goTextSearch,search:async q=>{
           const out:SearchResult[]=[],pattern=literalQuery(q);
           html.current?.querySelectorAll(searchBlocks).forEach((el,i)=>{
+            let matchIndex=0;
             for(const nodes of textRuns(el)){
               if(nodes[0].parentElement?.closest(searchBlocks)!==el)continue;
               const text=nodes.map(node=>node.data).join('');
-              pattern.lastIndex=0;const hit=pattern.exec(text);
-              if(!hit)continue;
-              const at=hit.index;
-              out.push({label:text.slice(Math.max(0,at-40),at+hit[0].length+80),location:String(i),query:q});
-              break;
+              pattern.lastIndex=0;
+              for(const hit of text.matchAll(pattern)){
+                const at=hit.index;
+                out.push({label:text.slice(Math.max(0,at-40),at+hit[0].length+80),location:String(i),anchor:String(matchIndex++),query:q});
+              }
             }
           });
           return out;
@@ -941,7 +954,21 @@ export function Reader({onPageClick,book,toc,settingsOpen,editing,draftText,anno
   useLayoutEffect(()=>{textPagination.current?.update(settings)},[settings]);
   useEffect(()=>{if(book.format==='md'&&content)updateTextChapter(positionRef.current)},[book.format,content,toc,settings.mode]);
   function moveText(dir:number){setMenu(null);textPagination.current?.move(dir)}
-  function textFootnote(e:React.MouseEvent){if(editing)return;const link=(e.target as Element).closest('a[href^="#"]') as HTMLAnchorElement|null;const id=link?.getAttribute('href')?.slice(1);const target=id&&html.current?.querySelector('#'+CSS.escape(id));if(target&&link){e.preventDefault();openFootnote(target.innerHTML||target.textContent||'',link.getBoundingClientRect())}}
+  function textFootnote(event:React.MouseEvent){
+    if(editing)return;
+    const link=(event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    if(!link)return;
+    const fragment=link.hash.slice(1);
+    let id=fragment;
+    try{id=decodeURIComponent(fragment)}catch{}
+    const target=id&&html.current?.querySelector<HTMLElement>('#'+CSS.escape(id));
+    if(!target)return;
+    event.preventDefault();
+    if(isNoteReference(link,id,target)){
+      const note=noteElement(target);
+      if(note)openFootnote(note.innerHTML||note.textContent||'',link.getBoundingClientRect());
+    }else textPagination.current?.go(target);
+  }
   const effectiveGap=pageGap(stageWidth);
   const progress=scrollProgress===null?null:Math.max(0,Math.min(100,Math.round(scrollProgress*100)));
   const pdfProgress=pdfPages?Math.round(pdfPages.page/pdfPages.total*100):null;

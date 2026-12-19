@@ -4,11 +4,11 @@
 
 Eduba Ebook Reader is a local-first macOS ebook reader with a paper-like reading surface, a folder-based library, and optional sync between Macs. Version 3 uses Swift and AppKit for the macOS app and WKWebView for reading.
 
-**[Download 3.0.4 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.4/Eduba-Ebook-Reader-3.0.4-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
+**[Download 3.0.5 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.5/Eduba-Ebook-Reader-3.0.5-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
 
 ## Install and move an existing library
 
-Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.4 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
+Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.5 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
 
 **First launch on macOS.** Because this build is not notarized, macOS may block it the first time you try to open it. If you downloaded it from this official GitHub release:
 
@@ -19,6 +19,18 @@ Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.4 re
 See [Apple’s first-open instructions](https://support.apple.com/en-us/102445).
 
 On first launch, the app copies an existing Electron library into its own storage. Books, folders, highlights, notes, and reading positions come across. The original library and **Eduba Reader 2.0.6** remain available. Sync starts disabled in the new app. Review the copied library before enabling sync.
+
+## Read EPUB in a PDF layout
+
+Open an EPUB and choose **Reading Settings → Page Style → PDF** to read it on numbered sheets with running headers and footnotes at the bottom of the page. Choose Single Page, Two Pages, or Scroll. Adjust the type and margins across all three views, and use Fit Height, Fit Width, or manual zoom. You can switch back to EPUB view at any time. The PDF layout has its own reading settings.
+
+**Single Page** shows the whole sheet, including its running header, page number, and footnote.
+
+![The complete EPUB sheet in Single Page view](docs/epub-pdf-single.png)
+
+**Scroll** lets you move through the sheets continuously. Here the viewport starts partway down one page and shows its footnote and the beginning of the next sheet.
+
+![Midway through an EPUB sheet in Scroll view, with the footnote and next sheet visible](docs/epub-pdf-scroll.png)
 
 ## Read and navigate
 
@@ -80,7 +92,7 @@ Open the gear menu at the top right of the Library. Choose Korean or English and
 
 After a deletion syncs, Eduba removes verified copies of the deleted book, its annotations and reading positions from the sync folder. From 3.0.4, one shared file tracks deleted books while registered Macs catch up. Update every Mac sharing the folder before resuming sync. Older versions may recreate folders or miss deletions. Keep an independent backup of books you want to retain.
 
-**Updating from 3.0.0?** Download [3.0.4](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.4) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address.
+**Updating from 3.0.0?** Download [3.0.5](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.5) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address.
 
 ## Build the native macOS app
 
@@ -113,15 +125,32 @@ In EPUBs, ⌘0 and ⌘9 turn on independent height and width settings for the cu
 | ⌘0 outside EPUB and PDF | Reset reading font size |
 | Esc | Dismiss a footnote or close open reader controls |
 
+## Related projects
+
+- [Eduba Scriptorium](https://github.com/changjonglee96/Eduba-Scriptorium) for Bible and Ancient Near Eastern studies.
+- [Eduba Note](https://github.com/changjonglee96/eduba-note-Obsidian-Theme), an Obsidian theme for reading and academic writing.
+
 ---
 
 ## 한국어
 
 Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리하는 서재, Mac 간 선택적 동기화를 제공하는 로컬 중심 전자책 앱입니다. 3.x는 macOS 앱을 Swift와 AppKit으로 구성하고, 본문을 WKWebView로 표시합니다.
 
+### EPUB을 PDF 레이아웃으로 읽기
+
+EPUB을 열고 **읽기 설정 → 페이지 스타일 → PDF**를 선택하세요. 페이지 번호와 머리말이 표시되고 각주는 해당 페이지 아래에 배치됩니다. 한 페이지, 두 페이지, 스크롤 보기에서 글꼴과 여백 설정을 공유합니다. 높이 맞춤, 너비 맞춤, 직접 배율 조절을 지원하며, 언제든 EPUB 보기로 돌아갈 수 있습니다. PDF 레이아웃의 읽기 설정은 별도로 저장됩니다.
+
+**한 페이지**에서는 머리말과 페이지 번호, 하단 각주를 포함한 한 면 전체를 볼 수 있습니다.
+
+![EPUB 한 페이지 전체가 보이는 PDF 레이아웃](docs/epub-pdf-single.png)
+
+**스크롤**에서는 페이지를 연속으로 읽을 수 있습니다. 아래 화면은 페이지 중간에서 보이는 하단 각주와 다음 페이지 시작 부분을 보여 줍니다.
+
+![EPUB 스크롤 보기에서 페이지 중간과 하단 각주, 다음 페이지가 함께 표시된 화면](docs/epub-pdf-scroll.png)
+
 ### 설치와 서재 이전
 
-[Apple Silicon용 3.0.4 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.4/Eduba-Ebook-Reader-3.0.4-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
+[Apple Silicon용 3.0.5 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.5/Eduba-Ebook-Reader-3.0.5-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
 
 **macOS에서 처음 열기.** Apple 공증이 적용되지 않아 처음 실행할 때 macOS가 앱을 차단할 수 있습니다. 이 GitHub 공식 릴리스에서 내려받은 경우 아래 순서로 여세요.
 
@@ -165,7 +194,7 @@ EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown�
 
 책 삭제가 동기화되면 동기화 폴더에서 삭제된 책의 사본과 주석, 읽던 위치를 확인한 뒤 정리합니다. 3.0.4부터는 등록된 Mac들이 삭제를 확인할 때까지 공통 파일 하나에 삭제 기록을 보관합니다. 구버전에서는 삭제된 폴더를 다시 만들거나 삭제를 인식하지 못할 수 있으므로 동기화를 재개하기 전에 같은 폴더를 쓰는 모든 Mac을 업데이트하세요. 보관할 책은 따로 백업해 두세요.
 
-**3.0.0 사용자는 [3.0.4](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.4)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다.
+**3.0.0 사용자는 [3.0.5](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.5)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다.
 
 ### 네이티브 macOS 앱 빌드
 
@@ -198,7 +227,7 @@ EPUB에서 ⌘0과 ⌘9는 현재 보기의 높이와 너비를 각각 창에 �
 | EPUB과 PDF 외 문서에서 ⌘0 | 글자 크기 초기화 |
 | Esc | 각주 팝업 또는 열린 읽기 메뉴 닫기 |
 
-## 자매 프로그램 · Related projects
+### 자매 프로그램
 
-- [Eduba Scriptorium](https://github.com/changjonglee96/Eduba-Scriptorium) — Bible and Ancient Near Eastern studies research tool · 성서와 고대 근동 연구 도구
-- [Eduba Note](https://github.com/changjonglee96/eduba-note-Obsidian-Theme) — Obsidian theme for reading and academic writing · 독서와 연구를 위한 Obsidian 테마
+- 성서와 고대 근동 연구 도구 [Eduba Scriptorium](https://github.com/changjonglee96/Eduba-Scriptorium)
+- 독서와 학술 글쓰기를 위한 Obsidian 테마 [Eduba Note](https://github.com/changjonglee96/eduba-note-Obsidian-Theme)

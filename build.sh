@@ -7,7 +7,7 @@ trap 'find "$stage" -depth -delete' EXIT
 bundle="$stage/Eduba Ebook Reader.app"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp Info.plist "$bundle/Contents/Info.plist"
-native_version=${EDUBA_NATIVE_VERSION:-3.0.4}
+native_version=${EDUBA_NATIVE_VERSION:-3.0.5}
 if ! [[ "$native_version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]]; then
   print -u2 'EDUBA_NATIVE_VERSION must be a stable three-part version'; exit 1
 fi

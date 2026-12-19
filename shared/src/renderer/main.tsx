@@ -13,7 +13,7 @@ import {createPortal} from 'react-dom';
 import {extractEpubDetails} from './epubMetadata';
 import {BookOpen,Library,Plus,Search,Settings2,ChevronLeft,PanelRightClose,StickyNote,Trash2,AlignLeft,Columns2,ScrollText,Check,X,LayoutGrid,List,ListTree,Settings as SettingsIcon,RefreshCw,Pencil,Folder as FolderIcon,FolderPlus,FolderInput,CheckSquare} from 'lucide-react';
 import type {LibraryFolder,Store,Book,Annotation,Settings,Mode,Theme,LibraryView,LayoutDimensions,SyncPreferences,SyncStatus} from '../shared/types';
-import {defaults,normalizeSettings,modeLayout,effectiveDefault,adjustableKeys} from '../shared/types';
+import {pdfModeSettings,paperSettingsOf,MIN_PDF_ZOOM,effectiveBookStyle,mergeBookStyle,defaults,normalizeSettings,modeLayout,effectiveDefault,adjustableKeys} from '../shared/types';
 import {koreanFonts,latinFonts} from './fonts';
 import {BookFlight,elementRect} from './BookFlight';
 import type {BookFlightState,FlightRect} from './BookFlight';
@@ -93,7 +93,8 @@ function App({initialStore}:{initialStore:Store}){
   const libraryScroll=useRef(0);
   const tocPresence=usePanelPresence(tocOpen);
   const settingsPresence=usePanelPresence(settingsOpen);
-  const book=books.find(b=>b.id===active);
+  const activeBook=books.find(b=>b.id===active);
+  const book=activeBook&&effectiveBookStyle(activeBook);
   // Tabs: each shows the Library (with its open folder) or one book. `active`/`currentFolder` are the shown tab's
   // values; the others are kept in `tabs`. Readers of hidden tabs stay mounted so switching is instant.
   const [tabs,setTabs]=useState<{id:string;bookId:string|null;folder:string|null}[]>([{id:'tab-1',bookId:null,folder:null}]);
@@ -107,7 +108,17 @@ function App({initialStore}:{initialStore:Store}){
   useEffect(()=>{
     if(active===null){tabStates.current.delete(activeTab);setNav(null)}
   },[active,activeTab]);
-  const viewBook=book||books.find(item=>item.id===openTabs[0]?.bookId);
+  const parkedBook=books.find(item=>item.id===openTabs[0]?.bookId);
+  const [widthRatio,setWidthRatio]=useState(1);
+  useLayoutEffect(()=>{
+    const listen=(event:Event)=>setWidthRatio((event as CustomEvent<number>).detail);
+    window.addEventListener('reader-width-ratio',listen);
+    return()=>window.removeEventListener('reader-width-ratio',listen);
+  },[]);
+  function displayedZoom(settings:Settings){
+    return (settings.pdfZoom||1)*((settings.pdfFit??(settings.mode==='scroll'?'width':'page'))==='width'?widthRatio:1);
+  }
+  const viewBook=book||(parkedBook&&effectiveBookStyle(parkedBook));
   // A stable per-book array keeps Reader annotation painting from rerunning on unrelated App renders.
   const openedPositionAt=useRef({id:'',at:''});
   if(!book)openedPositionAt.current.id='';else if(openedPositionAt.current.id!==book.id)openedPositionAt.current={id:book.id,at:book.positionUpdatedAt||''};
@@ -157,28 +168,58 @@ function App({initialStore}:{initialStore:Store}){
   function updateSettings(patch:Partial<Settings>){
     if(!active)return;
     const current=booksRef.current.find(b=>b.id===active);
-    if(current)commitBook(active,{settings:{...defaults,...current.settings,...patch}});
+    if(current)commitBook(active,{settings:mergeBookStyle(current,patch,readerDefaults)});
+  }
+  const [savingDefault,setSavingDefault]=useState(false);
+  function matchesPdfDefault(settings:Settings){
+    const saved=readerDefaults?.pdfModes?.[settings.mode];
+    if(!saved)return false;
+    const normalized=normalizeSettings({paperSettings:paperSettingsOf(settings)}).paperSettings!;
+    const keys=[...adjustableKeys(settings.mode),'verticalMargin'] as const;
+    const layout=normalized.layoutByMode[settings.mode];
+    const savedLayout=saved.layoutByMode[settings.mode];
+    return keys.every(key=>savedLayout[key]===layout[key])
+      && saved.koreanFontFamily===normalized.koreanFontFamily
+      && saved.latinFontFamily===normalized.latinFontFamily
+      && saved.backdrop===normalized.backdrop
+      && (saved.pdfFit??(settings.mode==='scroll'?'width':'page'))===(normalized.pdfFit??(settings.mode==='scroll'?'width':'page'))
+      && saved.pdfZoom===normalized.pdfZoom;
+  }
+  function renderDefaultButton(settings:Settings,same:boolean){
+    return <div className="default-setting">
+      <button className="set-default" disabled={same||savingDefault} aria-busy={savingDefault}
+        title={same?t('reader.isDefault'):undefined} onClick={()=>void applyReaderDefault(settings)}>
+        {savingDefault?t('editor.saving'):t('reader.setDefault')}
+      </button>
+    </div>;
   }
   async function applyReaderDefault(settings:Settings){
+    if(savingDefault)return;
+    setSavingDefault(true);
     const {mode,theme}=settings;
     const backdrop=settings.backdrop??'default';
     const values=settings.layoutByMode[mode];
     try{
+      if(viewBook?.format==='pdf'||settings.epubPageStyle==='pdf'){
+        setReaderDefaults(await window.reader.setReaderDefault(mode,{theme,backdrop,pdfProfile:paperSettingsOf(settings)}));
+        return;
+      }
       const chosen=Object.fromEntries(adjustableKeys(mode).map(key=>[key,values[key]])) as Partial<LayoutDimensions>;
       setReaderDefaults(await window.reader.setReaderDefault(mode,{...chosen,theme,backdrop}));
       for(const item of booksRef.current){
+        if(item.format==='pdf')continue;
         const layout=item.settings.layoutByMode[mode];
         if(item.settings.theme===theme&&(item.settings.backdrop??'default')===backdrop&&adjustableKeys(mode).every(key=>layout[key]===chosen[key]))continue;
         void commitBook(item.id,{settings:{...item.settings,theme,backdrop,layoutByMode:{...item.settings.layoutByMode,[mode]:{...layout,...chosen}}}});
       }
-    }catch(e){setError(String(e))}
+    }catch(e){setError(String(e))}finally{setSavingDefault(false)}
   }
   function updateLayoutSetting<K extends keyof LayoutDimensions>(key:K,value:LayoutDimensions[K]){
     if(!active)return;
     const current=booksRef.current.find(b=>b.id===active);
     if(!current)return;
-    const mode=current.settings.mode;
-    commitBook(active,{settings:{...current.settings,layoutByMode:{...current.settings.layoutByMode,[mode]:{...current.settings.layoutByMode[mode],[key]:value}}}});
+    const {mode,layoutByMode}=effectiveBookStyle(current).settings;
+    updateSettings({layoutByMode:{...layoutByMode,[mode]:{...layoutByMode[mode],[key]:value}}});
   }
   useEffect(()=>{const s=initialStore;
     applyLocale(s.preferences?.locale==='en'?'en':'ko');
@@ -371,7 +412,7 @@ function App({initialStore}:{initialStore:Store}){
     closeSearch();setSettingsOpen(false);setTocOpen(false);setNotesOpen(false);setMarginGroupOpen(false);
   }
   function isReadingMargin(e:React.PointerEvent<HTMLDivElement>){
-    return e.target===e.currentTarget||(e.target as Element).matches('.pdf-reader');
+    return e.target===e.currentTarget||(e.target as Element).matches('.pdf-reader,.epub-paper-scroll');
   }
   function onBackgroundDown(e:React.PointerEvent<HTMLDivElement>){if(editSession)return;if((e.target as Element).closest?.('.reader-footnote-popover'))return;if(dismissFootnote.current?.()){backgroundPointer.current=null;return}backgroundPointer.current=e.button===0&&isReadingMargin(e)?{x:e.clientX,y:e.clientY,selected:!!window.getSelection()?.toString()}:null}
   function closeToolbarControls(pointerY:number){
@@ -443,21 +484,26 @@ function App({initialStore}:{initialStore:Store}){
   }
   const tabActionRef=useRef((_action:{type:'new'}|{type:'select';index:number})=>{});
   function selectPdfMode(mode:Mode){
-    const paged=mode!=='scroll';
-    updateSettings({mode,
-      ...(paged?{pdfFit:'page',pdfZoom:1}:{})});
+    if(!book||book.settings.mode===mode)return;
+    const {settings}=book;
+    const {pdfFit,pdfZoom}=pdfModeSettings(settings,mode,readerDefaults);
+    const {fontSize,lineHeight,letterSpacing,paragraphSpacing,pageMargin,verticalMargin,align}=modeLayout(settings);
+    updateSettings({mode,pdfFit,pdfZoom,layoutByMode:{
+      ...settings.layoutByMode,
+      [mode]:{...settings.layoutByMode[mode],fontSize,lineHeight,letterSpacing,paragraphSpacing,pageMargin,verticalMargin,align},
+    }});
   }
   tabActionRef.current=action=>{
     if(action.type==='new'){newTab();return}
     // The native menu sends Cmd+1…9 as zero-based tab actions.
-    if((book?.format==='pdf'||book?.format==='epub')&&!editSession){
+    if(book&&['pdf','epub','md','txt'].includes(book.format)&&!editSession){
       const mode=(['single','spread','scroll'] as const)[action.index];
       if(mode){
-        if(book.format==='pdf')selectPdfMode(mode);
+        if(book.format==='pdf'||book.settings.epubPageStyle==='pdf')selectPdfMode(mode);
         else if(book.settings.mode!==mode)updateSettings({mode});
         return
       }
-      if(action.index===8&&book.format==='epub'){
+      if(action.index===8&&book.format!=='pdf'&&book.settings.epubPageStyle!=='pdf'){
         if(!modeLayout(book.settings).fitWidth)updateLayoutSetting('fitWidth',true);
         return
       }
@@ -469,11 +515,11 @@ function App({initialStore}:{initialStore:Store}){
   // Cmd +/- step the reading font size by one slider step (PDF: zoom by 10%); Cmd 0 fits the height in EPUB/PDF and resets font size elsewhere.
   const fontStepRef=useRef((_step:number)=>{});fontStepRef.current=step=>{
     const current=booksRef.current.find(item=>item.id===active);if(!current||(editSession&&editSession.format!=='md'))return;
-    if(current.format==='epub'&&!step){
+    if(['epub','md','txt'].includes(current.format)&&!step&&current.settings.epubPageStyle!=='pdf'){
       if(current.settings.mode!=='scroll'&&!modeLayout(current.settings).fitHeight)updateLayoutSetting('fitHeight',true);
       return
     }
-    if(current.format==='pdf'){if(!step){updateSettings({pdfFit:'page',pdfZoom:1});return}const zoom=current.settings.pdfZoom||1;updateSettings({pdfZoom:Math.round(Math.min(2,Math.max(.5,zoom+step*.1))*100)/100});return}
+    if(current.format==='pdf'||current.settings.epubPageStyle==='pdf'){if(!step){updateSettings({pdfFit:'page',pdfZoom:1});return}const zoom=displayedZoom(effectiveBookStyle(current).settings);updateSettings({pdfFit:'page',pdfZoom:Math.round(Math.min(20,Math.max(MIN_PDF_ZOOM,zoom+step*.1))*100)/100});return}
     const mode=current.settings.mode;updateLayoutSetting('fontSize',step?Math.min(32,Math.max(14,current.settings.layoutByMode[mode].fontSize+step)):effectiveDefault(mode,readerDefaults).fontSize);
   };
   useEffect(()=>window.reader.onFontStep(step=>fontStepRef.current(step)),[]);
@@ -586,25 +632,27 @@ function App({initialStore}:{initialStore:Store}){
         if(!offer||offer.dismissed||Date.parse(offer.updatedAt)<=(Date.parse(openedPositionAt.current.id===viewBook.id?openedPositionAt.current.at:viewBook.positionUpdatedAt||'')||0))return null;
         const dismiss=()=>commitBook(viewBook.id,{appleBooksPosition:{...offer,dismissed:true}});
         return <div className="apple-books-resume" role="status"><span>{t('appleBooks.resume',{date:new Date(offer.updatedAt).toLocaleString(localeTag(),{dateStyle:'medium',timeStyle:'short'})})}</span><button className="primary" onClick={()=>{nav?.go(offer.cfi);void dismiss()}}>{t('appleBooks.resumeGo')}</button><button onClick={()=>void dismiss()}>{t('appleBooks.resumeDismiss')}</button></div>})()}
-      <div className={'reading-area theme-'+viewBook.settings.theme+(viewBook.format!=='pdf'&&viewBook.settings.backdrop==='black'?' backdrop-black':'')} tabIndex={-1} onMouseDownCapture={e=>{if(e.detail>1&&(e.target as Element).matches('.reading-area,.book-stage,.prose-scroll,.prose,.pdf-reader,.pdf-page,.pdf-page-surface,.pdf-text-layer'))e.preventDefault()}} onPointerDown={onBackgroundDown} onPointerUp={onBackgroundUp} onWheel={event=>{if(viewBook.settings.mode!=='scroll'||event.target!==event.currentTarget)return;const source=event.currentTarget.querySelector('.epub-host .epub-container,.prose-scroll,.pdf-scroll') as HTMLElement|null;if(!source)return;event.preventDefault();source.scrollBy({left:event.deltaX,top:event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?source.clientHeight:1),behavior:'instant'})}}>{openTabs.map(tab=>{const tabBook=books.find(item=>item.id===tab.bookId);if(!tabBook)return null;const shown=tab.id===activeTab;
+      <div className={'reading-area theme-'+(viewBook.format==='epub'&&viewBook.settings.epubPageStyle==='pdf'?'white':viewBook.settings.theme)+(viewBook.format!=='pdf'&&viewBook.settings.backdrop==='black'?' backdrop-black':'')} tabIndex={-1} onMouseDownCapture={e=>{if(e.detail>1&&(e.target as Element).matches('.reading-area,.book-stage,.prose-scroll,.prose,.pdf-reader,.pdf-page,.pdf-page-surface,.pdf-text-layer'))e.preventDefault()}} onPointerDown={onBackgroundDown} onPointerUp={onBackgroundUp} onWheel={event=>{if(viewBook.settings.mode!=='scroll'||event.target!==event.currentTarget)return;const source=event.currentTarget.querySelector('.epub-host .epub-container,.prose-scroll,.pdf-scroll,.epub-paper-scroll') as HTMLElement|null;if(!source)return;event.preventDefault();source.scrollBy({left:event.deltaX,top:event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?source.clientHeight:1),behavior:'instant'})}}>{openTabs.map(tab=>{const tabBook=books.find(item=>item.id===tab.bookId);if(!tabBook)return null;const shown=tab.id===activeTab;
         // Every tab with a book keeps its Reader alive; only the shown tab is visible and interactive.
-        return <div key={tab.id} className={'tab-reader'+(shown?' active':'')} aria-hidden={!shown} inert={!shown}><Reader onPageClick={shown&&(toolbarVisible||tocOpen||settingsOpen||searchOpen||notesOpen)?closeToolbarControls:undefined} key={tabBook.id} keyIntercept={shown?searchKeyRef:undefined} tocOpen={shown&&tocOpen} onTocCurrent={shown?setTocCurrent:undefined} book={tabBook} toc={shown?toc:tabState(tab.id).toc} settingsOpen={shown&&settingsOpen} editing={shown&&!!editSession} draftText={shown?markdownDraft:null} annotations={annotationsByBook.get(tabBook.id)||NO_ANNOTATIONS} onPosition={position=>commitBook(tabBook.id,{position})} onNav={next=>{tabState(tab.id).nav=next;if(activeTabRef.current===tab.id)setNav(next)}} onToc={items=>{tabState(tab.id).toc=items;if(activeTabRef.current===tab.id)setToc(items)}} onAnnotate={saveAnnotation} onDeleteAnnotation={deleteAnnotation} onFootnoteControl={dismiss=>{if(activeTabRef.current===tab.id)dismissFootnote.current=dismiss}} onReady={()=>{if(activeTabRef.current===tab.id)setReaderReady(true)}} onError={message=>{setError(message);if(activeTabRef.current===tab.id)setReaderReady(true)}}/></div>})}</div>
+        return <div key={tab.id} className={'tab-reader'+(shown?' active':'')} aria-hidden={!shown} inert={!shown}><Reader onPageClick={shown&&(toolbarVisible||tocOpen||settingsOpen||searchOpen||notesOpen)?closeToolbarControls:undefined} key={tabBook.id} keyIntercept={shown?searchKeyRef:undefined} tocOpen={shown&&tocOpen} onTocCurrent={shown?setTocCurrent:undefined} book={effectiveBookStyle(tabBook)} toc={shown?toc:tabState(tab.id).toc} settingsOpen={shown&&settingsOpen} editing={shown&&!!editSession} draftText={shown?markdownDraft:null} annotations={annotationsByBook.get(tabBook.id)||NO_ANNOTATIONS} onPosition={position=>commitBook(tabBook.id,{position})} onNav={next=>{tabState(tab.id).nav=next;if(activeTabRef.current===tab.id)setNav(next)}} onToc={items=>{tabState(tab.id).toc=items;if(activeTabRef.current===tab.id)setToc(items)}} onAnnotate={saveAnnotation} onDeleteAnnotation={deleteAnnotation} onFootnoteControl={dismiss=>{if(activeTabRef.current===tab.id)dismissFootnote.current=dismiss}} onReady={()=>{if(activeTabRef.current===tab.id)setReaderReady(true)}} onError={message=>{setError(message);if(activeTabRef.current===tab.id)setReaderReady(true)}}/></div>})}</div>
       {tocPresence.mounted&&toc.length>0&&<aside className={'side-panel toc-panel animated-panel'+(tocPresence.visible?' panel-visible':'')} aria-hidden={!tocOpen}><TocEntries items={toc} current={tocCurrent} expanded={viewBook.settings.tocExpanded}
         foldable={viewBook.format==='epub'||viewBook.format==='pdf'} onClose={()=>setTocOpen(false)}
         onExpansionChange={tocExpanded=>updateSettings({tocExpanded})} onGo={href=>{nav?.goToc?.(href);closeToolbarControls(0);(document.querySelector('.reader-layer .reading-area') as HTMLElement|null)?.focus({preventScroll:true})}}/></aside>}
       {settingsPresence.mounted&&<aside className={'side-panel settings-panel animated-panel'+(settingsPresence.visible?' panel-visible':'')} aria-hidden={!settingsOpen}><div className="panel-head"><h2>{t('reader.settings')}</h2><button className="icon-button" onClick={()=>setSettingsOpen(false)} aria-label={t('common.close')}><PanelRightClose size={19}/></button></div>
         <section><label className="section-label">{t('reader.mode')}</label><div className="segmented">
           {([['single',AlignLeft,t('reader.single')],['spread',Columns2,t('reader.spread')],['scroll',ScrollText,t('reader.scroll')]] as const).map(([id,Icon,label])=>{
-            const pdf=viewBook.format==='pdf',s=viewBook.settings;
+            const pdf=viewBook.format==='pdf'||viewBook.settings.epubPageStyle==='pdf',s=viewBook.settings;
             return <button className={s.mode===id?'active':''} onClick={()=>pdf?selectPdfMode(id):updateSettings({mode:id})} key={id} title={label}><Icon size={17}/><span>{label}</span></button>
           })}
         </div></section>
-        <section><label className="section-label">{t('reader.background')}</label><div className="theme-list">{themes.map(theme=><button className={'theme-chip '+theme.id+(viewBook.settings.theme===theme.id?' active':'')} key={theme.id} onClick={()=>updateSettings({theme:theme.id})}><span className="swatch"/>{t(theme.name)}{viewBook.settings.theme===theme.id&&<Check size={14}/>}</button>)}</div>
+        {viewBook.format==='epub'&&<section className="page-style-section"><label className="section-label">{t('reader.pageStyle')}</label><div className="segmented">{(['epub','pdf'] as const).map(style=><button key={style} aria-pressed={(viewBook.settings.epubPageStyle||'epub')===style} className={(viewBook.settings.epubPageStyle||'epub')===style?'active':''} onClick={()=>{if((viewBook.settings.epubPageStyle||'epub')!==style)updateSettings({epubPageStyle:style})}}>{style==='epub'?'EPUB':'PDF'}</button>)}</div></section>}
+        <section><label className="section-label">{t(viewBook.settings.epubPageStyle==='pdf'?'reader.backdrop':'reader.background')}</label>{viewBook.settings.epubPageStyle!=='pdf'&&<div className="theme-list">{themes.map(theme=><button className={'theme-chip '+theme.id+(viewBook.settings.theme===theme.id?' active':'')} key={theme.id} onClick={()=>updateSettings({theme:theme.id})}><span className="swatch"/>{t(theme.name)}{viewBook.settings.theme===theme.id&&<Check size={14}/>}</button>)}</div>}
           {/* The area behind the page: default follows the theme, black uses the dark theme's backdrop. */}
-          {viewBook.format!=='pdf'&&<><label className="font-sub-label">{t('reader.backdrop')}</label><div className="segmented backdrop-choice">{(['default','black'] as const).map(value=><button key={value} className={(viewBook.settings.backdrop||'default')===value?'active':''} onClick={()=>updateSettings({backdrop:value})}>{t(value==='black'?'reader.backdropBlack':'reader.backdropDefault')}</button>)}</div></>}</section>
+          {viewBook.format!=='pdf'&&<>{viewBook.settings.epubPageStyle!=='pdf'&&<label className="font-sub-label">{t('reader.backdrop')}</label>}<div className="segmented backdrop-choice">{(['default','black'] as const).map(value=><button key={value} className={(viewBook.settings.backdrop||'default')===value?'active':''} onClick={()=>updateSettings({backdrop:value})}>{t(value==='black'?'reader.backdropBlack':'reader.backdropDefault')}</button>)}</div></>}</section>
         {viewBook.format!=='pdf'&&<section><label className="section-label">{t('reader.typography')}</label>{locale==='ko'&&<><label className="font-sub-label" htmlFor="korean-font">{t('reader.koreanFont')}</label><select id="korean-font" value={viewBook.settings.koreanFontFamily} onChange={e=>updateSettings({koreanFontFamily:e.target.value})}>{koreanFonts.map(f=><option key={f} value={f}>{f==='시스템 기본'?t('common.systemFont'):f}</option>)}</select></>}<label className="font-sub-label" htmlFor="latin-font">{t('reader.latinFont')}</label><select id="latin-font" value={viewBook.settings.latinFontFamily} onChange={e=>updateSettings({latinFontFamily:e.target.value})}>{latinFonts.map(f=><option key={f} value={f}>{f==='시스템 기본'?t('common.systemFont'):f}</option>)}</select></section>}
-        {viewBook.format==='pdf'&&<section><label className="section-label">{t('pdf.fit')}</label><div className="segmented">{(['page','width'] as const).map(fit=><button key={fit} className={(viewBook.settings.pdfFit||(viewBook.settings.mode==='scroll'?'width':'page'))===fit?'active':''} onClick={()=>updateSettings({pdfFit:fit,pdfZoom:1})}>{t(fit==='page'?'pdf.fitPage':'pdf.fitWidth')}</button>)}</div><div className="slider"><div><span>{t('pdf.zoom')}</span><b>{Math.round((viewBook.settings.pdfZoom||1)*100)}%</b></div><input aria-label={t('pdf.zoom')} type="range" min="0.5" max="2" step="0.05" value={viewBook.settings.pdfZoom||1} onChange={e=>updateSettings({pdfZoom:Number(e.target.value)})}/></div></section>}
-        {viewBook.format!=='pdf'&&<section className="sliders">{([['fontSize',t('reader.fontSize'),14,32,1,'px'],['lineHeight',t('reader.lineHeight'),1.2,2.2,.05,''],['letterSpacing',t('reader.letterSpacing'),-.5,2,.1,'px'],['paragraphSpacing',t('reader.paragraphSpacing'),.4,2.4,.1,'em'],['pageMargin',t('reader.horizontalMargin'),20,100,2,'px'],...(viewBook.settings.mode==='scroll'?[]:[['verticalMargin',t('reader.verticalMargin'),0,120,2,'px']]),['contentWidth',t('reader.contentWidth'),320,Math.max(320,viewport.width-24),1,'px'],...(viewBook.settings.mode==='scroll'?[]:[['contentHeight',t('reader.contentHeight'),360,Math.max(360,viewport.height-16),1,'px']])] as const).map(([key,label,min,max,step,unit])=>{
+        {(viewBook.format==='pdf'||viewBook.settings.epubPageStyle==='pdf')&&<section className="page-fit-section"><label className="section-label">{t('pdf.fit')}</label><div className="segmented">{(['page','width'] as const).map(fit=><button key={fit} className={(viewBook.settings.pdfFit||(viewBook.settings.mode==='scroll'?'width':'page'))===fit&&(viewBook.settings.pdfZoom??1)===1?'active':''} onClick={()=>updateSettings({pdfFit:fit,pdfZoom:1})}>{t(fit==='page'?'pdf.fitPage':'pdf.fitWidth')}</button>)}</div><div className="slider"><div><span>{t('pdf.zoom')}</span><b>{Math.round(displayedZoom(viewBook.settings)*100)}%</b></div><input aria-label={t('pdf.zoom')} type="range" min={MIN_PDF_ZOOM} max={Math.min(20,Math.max(3,Math.ceil(widthRatio),Math.ceil(displayedZoom(viewBook.settings))))} step="0.01" value={displayedZoom(viewBook.settings)} onChange={e=>updateSettings({pdfFit:'page',pdfZoom:Number(e.target.value)})}/></div></section>}
+        {viewBook.format==='pdf'&&renderDefaultButton(viewBook.settings,matchesPdfDefault(viewBook.settings))}
+        {viewBook.format!=='pdf'&&<section className="sliders">{([['fontSize',t('reader.fontSize'),14,32,1,'px'],['lineHeight',t('reader.lineHeight'),1.2,2.2,.05,''],['letterSpacing',t('reader.letterSpacing'),-.5,2,.1,'px'],['paragraphSpacing',t('reader.paragraphSpacing'),.4,2.4,.1,'em'],['pageMargin',t('reader.horizontalMargin'),20,100,2,'px'],...(viewBook.settings.mode==='scroll'&&viewBook.settings.epubPageStyle!=='pdf'?[]:[['verticalMargin',t('reader.verticalMargin'),0,120,2,'px']]),['contentWidth',t('reader.contentWidth'),320,Math.max(320,viewport.width-24),1,'px'],...(viewBook.settings.mode==='scroll'?[]:[['contentHeight',t('reader.contentHeight'),360,Math.max(360,viewport.height-16),1,'px']])] as const).filter(([key])=>viewBook.settings.epubPageStyle!=='pdf'||(key!=='contentWidth'&&key!=='contentHeight')).map(([key,label,min,max,step,unit])=>{
           const layout=viewBook.settings.layoutByMode[viewBook.settings.mode];
           const fitKey=key==='contentWidth'?'fitWidth':key==='contentHeight'?'fitHeight':null;
           const fitted=fitKey?layout[fitKey]:false;
@@ -614,8 +662,8 @@ function App({initialStore}:{initialStore:Store}){
             <div><span className="slider-label">{label}{fitKey&&<button className="fit-viewport" aria-label={t(fitKey==='fitWidth'?'reader.fillWidth':'reader.fillHeight')} aria-pressed={fitted} onClick={()=>updateLayoutSetting(fitKey,!fitted)}>{t('reader.fill')}</button>}</span><b>{shown}{unit}</b></div>
             <input aria-label={String(label)} type="range" min={min} max={max} step={step} value={shown} disabled={fitted} onChange={e=>updateLayoutSetting(key as 'fontSize',Number(e.target.value))}/>
           </div>;
-        })}{(()=>{const mode=viewBook.settings.mode,base=effectiveDefault(mode,readerDefaults),current=viewBook.settings.layoutByMode[mode];const same=adjustableKeys(mode).every(key=>current[key]===base[key])&&viewBook.settings.theme===(readerDefaults?.theme??defaults.theme)&&(viewBook.settings.backdrop??'default')===(readerDefaults?.backdrop??'default');
-          return <div className="default-setting"><button className="set-default" disabled={same} title={same?t('reader.isDefault'):t('reader.setDefaultHelp')} onClick={()=>void applyReaderDefault(viewBook.settings)}>{t('reader.setDefault')}</button></div>})()}
+        })}{viewBook.settings.epubPageStyle==='pdf'?renderDefaultButton(viewBook.settings,matchesPdfDefault(viewBook.settings)):(()=>{const mode=viewBook.settings.mode,base=effectiveDefault(mode,readerDefaults),current=viewBook.settings.layoutByMode[mode];const same=adjustableKeys(mode).every(key=>current[key]===base[key])&&viewBook.settings.theme===(readerDefaults?.theme??defaults.theme)&&(viewBook.settings.backdrop??'default')===(readerDefaults?.backdrop??'default');
+          return renderDefaultButton(viewBook.settings,same)})()}
         </section>}
         {viewBook.format!=='pdf'&&<section><label className="section-label">{t('reader.align')}</label><div className="segmented"><button className={modeLayout(viewBook.settings).align==='left'?'active':''} onClick={()=>updateLayoutSetting('align','left')}>{t('reader.left')}</button><button className={modeLayout(viewBook.settings).align==='justify'?'active':''} onClick={()=>updateLayoutSetting('align','justify')}>{t('reader.justify')}</button></div></section>}
       </aside>}

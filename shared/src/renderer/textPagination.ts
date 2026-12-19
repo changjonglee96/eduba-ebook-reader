@@ -104,7 +104,13 @@ export class TextPagination {
     this.reportPages();
 
   }
-  move(direction:number){const v=this.viewport;if(this.settings.mode==='scroll')v.scrollBy({top:direction*v.clientHeight*.9,behavior:'smooth'});else{v.scrollLeft=Math.max(0,Math.min(this.spreads-1,Math.round(v.scrollLeft/this.step)+direction))*this.step;this.capture();this.reportPages()}}
+  move(direction:number){const v=this.viewport;if(this.settings.mode==='scroll'){
+    const height=Math.max(1,v.clientHeight);
+    const page=direction>0?Math.floor((v.scrollTop+1)/height)+1:Math.ceil((v.scrollTop-1)/height)-1;
+    v.scrollTo({top:Math.max(0,page)*height,behavior:'instant'});
+    this.capture();
+    this.reportPages();
+  }else{v.scrollLeft=Math.max(0,Math.min(this.spreads-1,Math.round(v.scrollLeft/this.step)+direction))*this.step;this.capture();this.reportPages()}}
   private scrolled=()=>{if(!this.frame)this.capture()};
   private capture(){
     const box=this.viewport.getBoundingClientRect();let offset=0;

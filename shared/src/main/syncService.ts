@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {EventEmitter} from 'node:events';
 import type {LibraryFolder,Annotation,Book,Format,ReaderDefaults,SyncPreferences,SyncStatus} from '../shared/types';
-import {newBookSettings} from '../shared/types';
+import {initialReaderSettings} from '../shared/types';
 
 const SCHEMA_VERSION=1;
 type SyncFile={name:string;size:number;sha256:string;updatedAt?:string;deviceId?:string};
@@ -220,7 +220,7 @@ export class SyncService extends EventEmitter{
         }
         if(!metadata||metadata.schemaVersion!==SCHEMA_VERSION||metadata.bookId!==stableId||!['epub','mobi','pdf','md','txt'].includes(metadata.format))continue;
         let local=this.host.getState().books.find(book=>this.cloudId(book)===stableId);
-        if(!local){const id=stableId;local={id,title:metadata.title||'제목 없음',author:metadata.author||'저자 미상',format:metadata.format,fileName:'',addedAt:metadata.addedAt||Date.now(),lastOpenedAt:0,position:'',settings:newBookSettings(this.host.getState().preferences.readerDefaults),syncId:stableId,contentHash:['md','txt'].includes(metadata.format)?metadata.file?.sha256||stableId:stableId,fileHash:metadata.file?.sha256,metadataUpdatedAt:iso(0),metadataDeviceId:'',syncMissing:true};this.host.updateBook(local);changed=true}
+        if(!local){const id=stableId;local={id,title:metadata.title||'제목 없음',author:metadata.author||'저자 미상',format:metadata.format,fileName:'',addedAt:metadata.addedAt||Date.now(),lastOpenedAt:0,position:'',settings:initialReaderSettings(metadata.format,this.host.getState().preferences.readerDefaults),syncId:stableId,contentHash:['md','txt'].includes(metadata.format)?metadata.file?.sha256||stableId:stableId,fileHash:metadata.file?.sha256,metadataUpdatedAt:iso(0),metadataDeviceId:'',syncMissing:true};this.host.updateBook(local);changed=true}
         if(versionWins(metadata.updatedAt,metadata.deviceId,local.metadataUpdatedAt||local.addedAt,local.metadataDeviceId||'')){
           local={...local,...(typeof metadata.finished==='boolean'?{finished:metadata.finished}:{}),metadataEdited:metadata.metadataEdited??local.metadataEdited,derivedFromBookId:metadata.derivedFromBookId||local.derivedFromBookId,title:metadata.title||local.title,author:metadata.metadataEdited?metadata.author:metadata.author&&metadata.author!=='저자 미상'?metadata.author:local.author,cover:metadata.cover||local.cover,...('folderId' in metadata?{folderId:metadata.folderId||undefined}:{}),metadataUpdatedAt:metadata.updatedAt,metadataDeviceId:metadata.deviceId,syncId:stableId};
           this.host.updateBook(local);changed=true;

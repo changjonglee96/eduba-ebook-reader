@@ -93,6 +93,9 @@ export function PdfReader(props:Props){
   const gap=mode==='scroll'?20:0;
   const first=Math.floor(current/columns)*columns;
   const pageWidth=Math.max(1,bounds.width)/columns,availableHeight=Math.max(1,bounds.height);
+  const reference=sizes[first];
+  const ratio=reference?pageWidth*reference.height/(availableHeight*reference.width):1;
+  useEffect(()=>{window.dispatchEvent(new CustomEvent('reader-width-ratio',{detail:ratio}))},[ratio,book.id]);
   const showingOutline=!!props.onTocCurrent;
   useEffect(()=>{
     if(!showingOutline)return;

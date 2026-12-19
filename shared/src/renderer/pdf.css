@@ -153,15 +153,15 @@
 
 /* Two-page PDF view drawn as an open book: the pages meet at the spine, share one outer shadow, and each
    gets a soft fold shading toward the gutter. A lone page (first/last of the document) keeps its own shadow. */
-.pdf-reader.pdf-mode-spread .pdf-page:first-of-type:not(:last-of-type) {
+:is(.pdf-reader.pdf-mode-spread .pdf-page,.paper-spread .paper-sheet-space):first-of-type:not(:last-of-type) {
   box-shadow: -5px 6px 16px #0002;
   border-radius: 3px 0 0 3px
 }
-.pdf-reader.pdf-mode-spread .pdf-page:last-of-type:not(:first-of-type) {
+:is(.pdf-reader.pdf-mode-spread .pdf-page,.paper-spread .paper-sheet-space):last-of-type:not(:first-of-type) {
   box-shadow: 5px 6px 16px #0002;
   border-radius: 0 3px 3px 0
 }
-.pdf-reader.pdf-mode-spread .pdf-page:not(:only-of-type)::after {
+:is(.pdf-reader.pdf-mode-spread .pdf-page,.paper-spread .paper-sheet-space):not(:only-of-type)::after {
   content: '';
   position: absolute;
   top: 0;
@@ -170,15 +170,15 @@
   pointer-events: none;
   z-index: 2
 }
-.pdf-reader.pdf-mode-spread .pdf-page:first-of-type:not(:last-of-type)::after {
+:is(.pdf-reader.pdf-mode-spread .pdf-page,.paper-spread .paper-sheet-space):first-of-type:not(:last-of-type)::after {
   right: 0;
   background: linear-gradient(90deg,#0000 0%,#00000010 55%,#00000030 100%)
 }
-.pdf-reader.pdf-mode-spread .pdf-page:last-of-type:not(:first-of-type)::after {
+:is(.pdf-reader.pdf-mode-spread .pdf-page,.paper-spread .paper-sheet-space):last-of-type:not(:first-of-type)::after {
   left: 0;
   background: linear-gradient(270deg,#0000 0%,#00000010 55%,#00000038 100%)
 }
-.pdf-reader.pdf-mode-spread .pdf-page:first-of-type:not(:last-of-type)::before {
+:is(.pdf-reader.pdf-mode-spread .pdf-page,.paper-spread .paper-sheet-space):first-of-type:not(:last-of-type)::before {
   content: '';
   position: absolute;
   top: -1px;
