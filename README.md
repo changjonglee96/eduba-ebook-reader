@@ -20,18 +20,6 @@ See [Apple’s first-open instructions](https://support.apple.com/en-us/102445).
 
 On first launch, the app copies an existing Electron library into its own storage. Books, folders, highlights, notes, and reading positions come across. The original library and **Eduba Reader 2.0.6** remain available. Sync starts disabled in the new app. Review the copied library before enabling sync.
 
-## Read EPUB in a PDF layout
-
-Open an EPUB and choose **Reading Settings → Page Style → PDF** to read it on numbered sheets with running headers and footnotes at the bottom of the page. Choose Single Page, Two Pages, or Scroll. Adjust the type and margins across all three views, and use Fit Height, Fit Width, or manual zoom. You can switch back to EPUB view at any time. The PDF layout has its own reading settings.
-
-**Single Page** shows the whole sheet, including its running header, page number, and footnote.
-
-![The complete EPUB sheet in Single Page view](docs/epub-pdf-single.png)
-
-**Scroll** lets you move through the sheets continuously. Here the viewport starts partway down one page and shows its footnote and the beginning of the next sheet.
-
-![Midway through an EPUB sheet in Scroll view, with the footnote and next sheet visible](docs/epub-pdf-scroll.png)
-
 ## Read and navigate
 
 - Choose **Single Page**, **Two Pages**, or **Scroll** in Reading Settings. Paged views use the arrow keys to turn pages. Scroll reads continuously through the chapters.
@@ -71,6 +59,18 @@ The three reading modes below show the same original sample story, *The Orchard*
 Adjust Korean and Latin fonts, font size, line height, letter spacing, paragraph spacing, and alignment for reflowable books. Page width, height and margins are adjustable where supported. Each mode remembers its layout independently. **Fill Width** and **Fill Height** follow the window size; turning them off restores the corresponding manual setting. Choose Paper, White, Eduba, or Dark, or change the backdrop separately. **Set as Default** saves preferences on your Mac. PDFs keep their fixed layout and offer zoom and fit controls.
 
 ![Reading Settings with typography, theme, and page size controls](docs/native-layout-settings.png)
+
+## Read EPUB in a PDF layout
+
+Open an EPUB and choose **Reading Settings → Page Style → PDF** to read it on numbered sheets with running headers and footnotes at the bottom of the page. Choose Single Page, Two Pages, or Scroll. Adjust the type and margins across all three views, and use Fit Height, Fit Width, or manual zoom. You can switch back to EPUB view at any time. The PDF layout has its own reading settings.
+
+**Single Page** shows the whole sheet, including its running header, page number, and footnote.
+
+![The complete EPUB sheet in Single Page view](docs/epub-pdf-single.png)
+
+**Scroll** lets you move through the sheets continuously. Here the viewport starts partway down one page and shows its footnote and the beginning of the next sheet.
+
+![Midway through an EPUB sheet in Scroll view, with the footnote and next sheet visible](docs/epub-pdf-scroll.png)
 
 ## Library, editing, and export
 
@@ -136,10 +136,6 @@ In EPUBs, ⌘0 and ⌘9 turn on independent height and width settings for the cu
 
 Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리하는 서재, Mac 간 선택적 동기화를 제공하는 로컬 중심 전자책 앱입니다. 3.x는 macOS 앱을 Swift와 AppKit으로 구성하고, 본문을 WKWebView로 표시합니다.
 
-### EPUB을 PDF 레이아웃으로 읽기
-
-EPUB을 열고 **읽기 설정 → 페이지 스타일 → PDF**를 선택하세요. 페이지 번호와 머리말이 표시되고 각주는 해당 페이지 아래에 배치됩니다. 한 페이지, 두 페이지, 스크롤 보기에서 글꼴과 여백 설정을 공유합니다. 높이 맞춤, 너비 맞춤, 직접 배율 조절을 지원하며, 언제든 EPUB 보기로 돌아갈 수 있습니다. PDF 레이아웃의 읽기 설정은 별도로 저장됩니다.
-
 **한 페이지**에서는 머리말과 페이지 번호, 하단 각주를 포함한 한 면 전체를 볼 수 있습니다.
 
 ![EPUB 한 페이지 전체가 보이는 PDF 레이아웃](docs/epub-pdf-single.png)
@@ -179,6 +175,10 @@ Finder에서 EPUB을 선택하고 **스페이스바**를 누르세요. 종이색
 **에두바**는 Eduba Note의 흰 바탕과 먹색 글씨, 주황색 링크를 사용합니다. Markdown의 `##` 제목과 목차에 같은 번호가 붙고 인용문은 본문 너비를 채우는 모래색 상자로 표시됩니다. 기존 리넨 설정은 에두바로 바뀌며 선택한 본문 글꼴은 유지됩니다.
 
 리플로우 문서는 한글·영문 글꼴, 글자 크기, 줄 간격, 자간, 문단 간격, 정렬을 조절할 수 있습니다. 모드에서 지원하는 내용 너비·높이와 여백을 조절할 수 있고 모드별로 값이 기억됩니다. **너비/높이 꽉 차게**는 창 크기를 따라가며 해제하면 이전 수동 값으로 돌아옵니다. 종이, 흰색, 에두바, 어두운 테마와 별도의 배경을 선택할 수 있습니다. **기본으로 설정**은 현재 Mac에 저장됩니다. PDF는 원본 페이지 형식을 유지하며 확대와 맞춤 보기를 지원합니다.
+
+### EPUB을 PDF 레이아웃으로 읽기
+
+EPUB을 열고 **읽기 설정 → 페이지 스타일 → PDF**를 선택하세요. 페이지 번호와 머리말이 표시되고 각주는 해당 페이지 아래에 배치됩니다. 한 페이지, 두 페이지, 스크롤 보기에서 글꼴과 여백 설정을 공유합니다. 높이 맞춤, 너비 맞춤, 직접 배율 조절을 지원하며, 언제든 EPUB 보기로 돌아갈 수 있습니다. PDF 레이아웃의 읽기 설정은 별도로 저장됩니다.
 
 ### 서재, 편집, 내보내기
 
