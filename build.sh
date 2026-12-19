@@ -1,10 +1,10 @@
 #!/bin/zsh
 set -eu
 cd "${0:A:h}"
-destination=${EDUBA_NATIVE_DESTINATION:-"$PWD/Eduba Native Services.app"}
+destination=${EDUBA_NATIVE_DESTINATION:-}
 stage=$(mktemp -d)
 trap 'find "$stage" -depth -delete' EXIT
-bundle="$stage/Eduba Native Services.app"
+bundle="$stage/Eduba Ebook Reader.app"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp Info.plist "$bundle/Contents/Info.plist"
 native_version=${EDUBA_NATIVE_VERSION:-3.0.4}
@@ -14,7 +14,6 @@ fi
 /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $native_version" "$bundle/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $native_version" "$bundle/Contents/Info.plist"
 if (( ${native_version%%.*} >= 3 )); then
-  destination=${EDUBA_NATIVE_DESTINATION:-"$PWD/Eduba Ebook Reader.app"}
   /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier local.eduba.ebookreader" "$bundle/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleName Eduba Ebook Reader" "$bundle/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Eduba Ebook Reader" "$bundle/Contents/Info.plist"
@@ -42,6 +41,12 @@ swiftc -O -target "$(uname -m)-apple-macos14.0" Native.swift NativeUpdates.swift
 /bin/zsh QuickLook/build.sh "$bundle"
 codesign -fs - "$bundle"
 codesign --verify --deep --strict "$bundle"
+if [[ -z "$destination" ]]; then
+  # Archive the build so Finder cannot discover a second installed app.
+  ditto -c -k --keepParent "$bundle" "$stage/Eduba-build.zip"
+  mv -f "$stage/Eduba-build.zip" "$PWD/Eduba-build.zip"
+  exit
+fi
 # Replace only the generated preview, after the staged app passes verification.
 previous="$stage/Previous.app"
 if [[ -e "$destination" ]]; then mv "$destination" "$previous"; fi

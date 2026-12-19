@@ -91,7 +91,7 @@ Start at the repository root on macOS 14 or later with Xcode Command Line Tools,
 zsh build.sh
 ```
 
-The output is `Eduba Ebook Reader.app`. Run `zsh smoke.sh` to test it with disposable data or `zsh package-release.sh` to build and verify a locally signed DMG. Both checks require a second display. Local app builds use the same library as the installed reader when opened normally.
+The output is `Eduba-build.zip`. Tests unpack a temporary app and unregister it from Finder at exit. Run `zsh smoke.sh` to test it with disposable data or `zsh package-release.sh` to build and verify a locally signed DMG. Both checks require a second display. Local app builds use the same library as the installed reader when opened normally.
 
 [Native.swift](Native.swift) owns the window and WKWebView. [QuickLook](QuickLook) contains the Swift preview and thumbnail extensions. [shared](shared) contains the React reader, TypeScript services and legacy Electron tools. The native build stages the reader with `build-renderer.py` and bundles the services through `HostAdapter.cjs` using Node.js. Electron is not bundled in the native app.
 
@@ -176,7 +176,7 @@ macOS 14 이상에서 Xcode 명령줄 도구, Python 3, Node.js 22, npm, pnpm 11
 zsh build.sh
 ```
 
-생성되는 앱은 `Eduba Ebook Reader.app`입니다. `zsh smoke.sh`는 임시 서재에서 실행을 검사하고, `zsh package-release.sh`는 로컬 서명된 DMG를 만들고 검증합니다. 두 검사 모두 보조 화면이 필요합니다. 빌드한 앱을 일반 실행하면 설치된 앱과 같은 서재를 사용합니다.
+빌드 결과는 `Eduba-build.zip`입니다. 테스트에서는 임시 앱을 꺼내 실행하고 종료할 때 Finder 등록을 해제합니다. `zsh smoke.sh`는 임시 서재에서 실행을 검사하고, `zsh package-release.sh`는 로컬 서명된 DMG를 만들고 검증합니다. 두 검사 모두 보조 화면이 필요합니다. 빌드한 앱을 일반 실행하면 설치된 앱과 같은 서재를 사용합니다.
 
 [Native.swift](Native.swift)는 창과 WKWebView를 관리하고 [QuickLook](QuickLook)에는 Finder 미리보기와 썸네일 확장이 있습니다. [shared](shared)에는 React 읽기 화면, TypeScript 서비스와 기존 Electron 도구가 있습니다. 네이티브 앱은 Node.js로 공통 서비스를 실행하며 Electron은 포함하지 않습니다.
 

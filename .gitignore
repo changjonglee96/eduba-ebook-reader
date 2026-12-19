@@ -75,3 +75,7 @@ books/
 *.app/
 *.dSYM/
 __pycache__/
+
+# Local app archives and backups
+/Eduba-build.zip
+*.app.test-backup/
