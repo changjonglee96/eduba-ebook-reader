@@ -4,11 +4,11 @@
 
 Eduba Ebook Reader is a local-first macOS ebook reader with a paper-like reading surface, a folder-based library, and optional sync between Macs. Version 3 uses Swift and AppKit for the macOS app and WKWebView for reading.
 
-**[Download 3.0.6 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.6/Eduba-Ebook-Reader-3.0.6-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
+**[Download 3.0.7 for Apple Silicon](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.7/Eduba-Ebook-Reader-3.0.7-arm64.dmg)** · [All releases](https://github.com/changjonglee96/eduba-ebook-reader/releases) · [한국어](#한국어)
 
 ## Install and move an existing library
 
-Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.6 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
+Open the DMG and drag **Eduba Ebook Reader** into Applications. Version 3.0.7 requires an Apple Silicon Mac running macOS 14 or later. The installer is ad-hoc signed and has not been notarized by Apple.
 
 **First launch on macOS.** Because this build is not notarized, macOS may block it the first time you try to open it. If you downloaded it from this official GitHub release:
 
@@ -92,7 +92,7 @@ Open the gear menu at the top right of the Library. Choose Korean or English and
 
 After a deletion syncs, Eduba removes verified copies of the deleted book, its annotations and reading positions from the sync folder. From 3.0.4, one shared file tracks deleted books while registered Macs catch up. Update every Mac sharing the folder before resuming sync. Older versions may recreate folders or miss deletions. Keep an independent backup of books you want to retain.
 
-**Updating from 3.0.0?** Download [3.0.6](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.6) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address.
+**Updating from 3.0.0?** Download [3.0.7](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.7) manually. The repository rename prevents 3.0.0 from recognizing the new release. Versions 3.0.1 and later check the current address.
 
 ## Build the native macOS app
 
@@ -146,7 +146,7 @@ Eduba Ebook Reader는 종이책처럼 읽을 수 있는 화면, 폴더로 정리
 
 ### 설치와 서재 이전
 
-[Apple Silicon용 3.0.6 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.6/Eduba-Ebook-Reader-3.0.6-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
+[Apple Silicon용 3.0.7 DMG](https://github.com/changjonglee96/eduba-ebook-reader/releases/download/v3.0.7/Eduba-Ebook-Reader-3.0.7-arm64.dmg)를 열고 **Eduba Ebook Reader**를 응용 프로그램 폴더로 옮기세요. Apple Silicon Mac과 macOS 14 이상이 필요합니다. 이 설치 파일은 ad-hoc 서명되었으며 Apple 공증은 적용되지 않았습니다.
 
 **macOS에서 처음 열기.** Apple 공증이 적용되지 않아 처음 실행할 때 macOS가 앱을 차단할 수 있습니다. 이 GitHub 공식 릴리스에서 내려받은 경우 아래 순서로 여세요.
 
@@ -194,7 +194,7 @@ EPUB을 편집하면 서재에 별도의 수정본이 생성됩니다. Markdown�
 
 책 삭제가 동기화되면 동기화 폴더에서 삭제된 책의 사본과 주석, 읽던 위치를 확인한 뒤 정리합니다. 3.0.4부터는 등록된 Mac들이 삭제를 확인할 때까지 공통 파일 하나에 삭제 기록을 보관합니다. 구버전에서는 삭제된 폴더를 다시 만들거나 삭제를 인식하지 못할 수 있으므로 동기화를 재개하기 전에 같은 폴더를 쓰는 모든 Mac을 업데이트하세요. 보관할 책은 따로 백업해 두세요.
 
-**3.0.0 사용자는 [3.0.6](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.6)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다.
+**3.0.0 사용자는 [3.0.7](https://github.com/changjonglee96/eduba-ebook-reader/releases/tag/v3.0.7)을 직접 다운로드하세요.** 저장소 이름이 바뀌어 3.0.0에서는 새 릴리스를 인식하지 못합니다. 3.0.1부터 변경된 주소로 확인합니다.
 
 ### 네이티브 macOS 앱 빌드
 

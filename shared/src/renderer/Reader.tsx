@@ -190,9 +190,9 @@ function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,ann
       const fraction=locations.percentageFromCfi(location.start.cfi);
       if(Number.isFinite(fraction))setScrollProgress(fraction);
     }
-    if(book.format!=='epub'||!location?.start?.cfi||!pageInfoReady.current){setPageDisplay(null);return}
+    if(book.format!=='epub'||!location?.start?.cfi){setPageDisplay(null);return}
     const mode=settingsRef.current.mode;
-    const chapters=topTocMarkers.current;
+    const chapters=tocMarkers.current.length?tocMarkers.current:topTocMarkers.current;
     const chapterCfi=mode==='spread'&&location.end?.cfi?location.end.cfi:location.start.cfi;
     if(chapters.length){const cfi=new EpubCFI();let found=-1;for(let i=0;i<chapters.length;i++)if(cfi.compare(chapters[i].cfi,chapterCfi)<=0)found=i;
       if(found>=0){const current=chapters[found],next=chapters[found+1],pagination=virtualPagination.current;let remaining:number|null=null;
@@ -207,7 +207,7 @@ function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,ann
       const compare=cfi.compare.bind(cfi);
       const start=printedPageAt(location.start.cfi,markers,compare);
       if(mode==='scroll'){setPageDisplay(start?{mode,labels:[start.label],source:'printed',total:reliablePrintedTotal(markers),scroll:true,rtl:isRtl}:null);return}
-      const points=visibleEpubPageCfis(rendition.current);
+      const points=mode==='single'?[location.start.cfi]:visibleEpubPageCfis(rendition.current);
       const labels=points.map(point=>point?printedPageAt(point,markers,compare)?.label||null:null);
       if(!labels.some(Boolean)){setPageDisplay(null);return}
       setPageDisplay({mode,labels,total:reliablePrintedTotal(markers),source:'printed',scroll:false,rtl:isRtl});
@@ -222,7 +222,11 @@ function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,ann
       setPageDisplay({mode,labels:[String(page)],total:String(pagination.total),source:'virtual',scroll:true,rtl:isRtl});return;
     }
     const pagination=virtualPagination.current;
-    if(!pagination){setPageDisplay(null);return}
+    if(!pagination){
+      const local=Number(location.start.displayed?.page);
+      setPageDisplay(mode==='single'&&local>0?{mode,labels:[String(local)],source:'virtual',scroll:false,rtl:isRtl}:null);
+      return;
+    }
     const globalPage=(point:any)=>{
       if(!point)return null;
       const totalForSection=pagination.bySpine.get(point.index);
@@ -230,7 +234,9 @@ function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,ann
       if(!totalForSection||local>totalForSection)return null;
       return (pagination.prefix.get(point.index)||0)+local;
     };
-    const start=globalPage(location.start);
+    const start=mode==='single'&&pagination.starts?.length
+      ?virtualPageAt(location.start.cfi,pagination.starts)??globalPage(location.start)
+      :globalPage(location.start);
     const end=globalPage(location.end);
     if(!start){setPageDisplay(null);return}
     if(mode==='single'){setPageDisplay({mode,labels:[String(start)],total:String(pagination.total),source:'virtual',scroll:false,rtl:isRtl});return}
@@ -985,7 +991,7 @@ function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,ann
   return <>
     <div ref={stage} className={'book-stage mode-'+settings.mode+(book.format==='pdf'?' format-pdf':'')} style={{'--reader-font':readerFontStack,'--reader-size':modeLayout(settings).fontSize+'px','--reader-line':modeLayout(settings).lineHeight,'--reader-spacing':modeLayout(settings).letterSpacing+'px','--paragraph-spacing':modeLayout(settings).paragraphSpacing+'em','--reader-margin':layout.pageMargin+'px','--spread-page-margin':Math.min(layout.pageMargin,Math.max(16,(stageWidth-effectiveGap)/8))+'px','--vertical-margin':layout.verticalMargin+'px','--content-width':layout.fitWidth?'100%':layout.contentWidth+'px','--content-height':layout.fitHeight?'100%':layout.contentHeight+'px','--gutter':effectiveGap+'px','--reader-align':modeLayout(settings).align} as React.CSSProperties}>
       {book.format==='epub'?<div className="epub-host" aria-busy={engineLoading} ref={host} onContextMenu={e=>{const marked=(e.target as Element).closest('[data-folio-annotation]') as HTMLElement|null;const a=annotationsRef.current.find(a=>a.id===marked?.dataset.folioAnnotation);if(a){e.preventDefault();openMenu({anchor:a.anchor,quote:a.quote,existing:a},e.clientX,e.clientY)}}}/>:book.format==='pdf'?<PdfReader book={book} onToc={onToc} onTocCurrent={tocOpen?onTocCurrent:undefined} onTextLayer={paintPdfLayer} onTextContext={pdfContext} onPosition={savePosition} onNav={onNav} onPageInfo={setPdfPages} onReady={()=>onReadyRef.current()}/>:<div className="prose-scroll" ref={html} onContextMenu={textContext} onMouseUp={event=>{if(editing)return;const selection=window.getSelection();if(event.button===0&&selection&&!selection.isCollapsed&&selection.toString().trim()&&html.current?.contains(selection.anchorNode)&&html.current?.contains(selection.focusNode))textContext(event)}} onScroll={scheduleNoteMarkers}>{settings.theme==='eduba'&&<style>{edubaTypography('.theme-eduba .prose')}</style>}<article className="prose" dangerouslySetInnerHTML={{__html:content}} onClick={textFootnote}/></div>}
-      {book.format==='epub'&&pageDisplay&&pageDisplay.mode===settings.mode&&!pageDisplay.scroll&&<ReaderFooterMetadata title={book.title} chapter={chapterFooter} showRemaining={settingsOpen} locale={locale}/>}
+      {book.format==='epub'&&settings.mode!=='scroll'&&chapterFooter&&<ReaderFooterMetadata title={book.title} chapter={chapterFooter} showRemaining={settingsOpen} locale={locale}/>}
       {book.format==='epub'&&pageDisplay&&pageDisplay.mode===settings.mode&&!pageDisplay.scroll&&<div className={'epub-page-numbers'+(pageDisplay.scroll?' page-numbers-scroll':'')+(pageDisplay.mode==='spread'?' page-numbers-spread':'')} aria-live="polite">{pageDisplay.labels.map((label,index)=>label&&<span key={index} className={'epub-page-number '+(pageDisplay.mode==='spread'?(index===0?'page-number-left':'page-number-right'):'page-number-center')} title={pageDisplay.source==='printed'?t('reader.printedPage'):t('reader.virtualPage')}>{!pageDisplay.scroll&&pageDisplay.total&&(pageDisplay.source!=='printed'||/^\d+$/.test(label))?`${label}/${pageDisplay.total}`:label}</span>)}</div>}
       {['md','txt'].includes(book.format)&&settings.mode!=='scroll'&&textPages&&<div className={'epub-page-numbers'+(settings.mode==='spread'?' page-numbers-spread':'')}>{textPages.labels.map((label,index)=>label&&<span key={index} className={'epub-page-number '+(settings.mode==='spread'?(index===0?'page-number-left':'page-number-right'):'page-number-center')}>{label}/{textPages.total}</span>)}</div>}
       {['md','txt','pdf'].includes(book.format)&&settings.mode!=='scroll'&&<ReaderFooterMetadata title={book.title} chapter={chapterFooter} showRemaining={settingsOpen} locale={locale}/>}
@@ -997,11 +1003,22 @@ function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,ann
         {scrollChapter&&<span className="scroll-chapter-info" title={scrollChapter}>{scrollChapter}</span>}
       </div>}
     {menu&&<div ref={menuEl} className="reader-context" style={{left:menu.x,top:menu.y}} onMouseDown={e=>e.preventDefault()} role="menu">
-      {!menu.existing&&<div className="context-colors">{colors.map(c=><button key={c} style={{background:c}} title={t('reader.highlightColor')} aria-label={t('reader.highlightColor')} onClick={()=>void addHighlight(menu,c).catch(error=>onError(String(error)))}/>)}</div>}
+      <div className="context-colors">{colors.map(c=><button key={c} style={{background:c}} title={t('reader.highlightColor')} aria-label={t('reader.highlightColor')} onClick={()=>void addHighlight(menu,c).catch(error=>onError(String(error)))}/>)}</div>
       <button role="menuitem" onClick={()=>openNote(menu)}><MessageSquare size={15}/>{menu.existing?.note?t('reader.editNote'):t('reader.addNote')}</button>
       {menu.existing&&<button role="menuitem" className="context-delete" onClick={removeHighlight}><Trash2 size={15}/> {t('reader.deleteHighlight')}</button>}
     </div>}
     {note&&<div ref={noteEl} className="reader-note-popover" style={{left:note.x,top:note.y}} onMouseDown={e=>e.stopPropagation()}><div className="note-pop-head"><strong>{note.existing?.note?t('reader.editNote'):t('reader.addNote')}</strong><button onClick={()=>setNote(null)} aria-label={t('common.close')}><X size={16}/></button></div><p>{note.quote}</p><textarea autoFocus value={note.draft} onChange={e=>setNote({...note,draft:e.target.value})} onKeyDown={e=>{if(e.key==='Escape')setNote(null);if(e.key==='Enter'&&e.metaKey)saveNote()}} placeholder={t('reader.notePlaceholder')}/><div className="note-pop-actions"><button onClick={()=>setNote(null)}>{t('common.cancel')}</button><button className="save" onClick={saveNote}>{t('common.save')}</button></div></div>}
     {footnote&&<div ref={footnoteEl} className={'reader-footnote-popover footnote-'+footnote.phase} style={{left:footnote.x,top:footnote.y,transformOrigin:`${footnote.anchorX-footnote.x}px ${footnote.anchorY-footnote.y}px`}} role="dialog" aria-label={t('reader.footnote')}><button className="footnote-close" onClick={closeFootnote} aria-label={t('reader.closeFootnote')}><X size={16}/></button><div className="eyebrow">{t('reader.footnote')}</div><div className="footnote-body" dangerouslySetInnerHTML={{__html:footnote.html}}/></div>}
   </>;
+}
+
+function virtualPageAt(anchor:string,starts:NonNullable<VirtualPagination['starts']>){
+  const cfi=new EpubCFI();
+  let low=0,high=starts.length;
+  while(low<high){
+    const middle=(low+high)>>>1;
+    if(cfi.compare(starts[middle].cfi,anchor)<=0)low=middle+1;
+    else high=middle;
+  }
+  return starts[Math.max(0,low-1)]?.page;
 }

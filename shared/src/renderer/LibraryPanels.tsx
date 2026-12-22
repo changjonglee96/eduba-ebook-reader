@@ -32,12 +32,21 @@ export function TocEntries({items,current,expanded,foldable,onGo,onClose,onExpan
     return found;
   }
   visit(items);
-  const open=new Set(expanded);
+  const [manual,setManual]=useState<{href:typeof current;closed:string[]}|null>(null);
+  const closed=manual?.href===current?manual.closed:[];
+  const open=new Set([...(expanded??[]),...ancestors]);
+  for(const path of closed)open.delete(path);
   const anyOpen=branches.some(path=>!path.includes('.')&&open.has(path));
   const toggleAll=t(anyOpen?'reader.collapseToc':'reader.expandToc');
   function toggle(path:string){
-    const next=new Set(open);
-    if(next.has(path))next.delete(path);else next.add(path);
+    const next=new Set(expanded);
+    if(open.has(path)){
+      next.delete(path);
+      setManual({href:current,closed:[...closed,path]});
+    }else{
+      next.add(path);
+      setManual({href:current,closed:closed.filter(item=>item!==path)});
+    }
     onExpansionChange([...next]);
   }
   function list(nodes:TocItem[],prefix='',depth=0):React.ReactNode{
@@ -62,7 +71,7 @@ export function TocEntries({items,current,expanded,foldable,onGo,onClose,onExpan
     <div className="panel-head">
       <h2>{t('reader.toc')}</h2>
       {foldable&&branches.length>0&&<button className="icon-button toc-toggle-all" title={toggleAll}
-        aria-label={toggleAll} onClick={()=>onExpansionChange(anyOpen?[]:branches)}>
+        aria-label={toggleAll} onClick={()=>{setManual({href:current,closed:anyOpen?[...ancestors]:[]});onExpansionChange(anyOpen?[]:branches)}}>
         {anyOpen?<ChevronsDownUp size={16}/>:<ChevronsUpDown size={16}/>}
       </button>}
       <button className="icon-button" onClick={onClose} aria-label={t('reader.closeToc')}><PanelRightClose size={19}/></button>

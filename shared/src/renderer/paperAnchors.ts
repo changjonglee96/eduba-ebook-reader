@@ -146,3 +146,55 @@ export function paintSheets(pages:PaperPage[],originals:PaperOriginal[],annotati
     return {...page,html:body.innerHTML};
   });
 }
+
+export function mergePaperHighlight(original:PaperOriginal,spine:number,item:Annotation,annotations:Annotation[]){
+  const {doc,base,markdown}=original;
+  function offsets(annotation:Annotation){
+    if(markdown)return annotationTextRange(doc.body,annotation);
+    try{
+      const cfi=new CFI(annotation.anchor);
+      if(cfi.spinePos!==spine)return null;
+      const range=cfi.toRange(doc);
+      if(!range||range.collapsed)return null;
+      const prefix=doc.createRange();
+      prefix.selectNodeContents(doc.body);
+      prefix.setEnd(range.startContainer,range.startOffset);
+      const from=prefix.toString().length;
+      return {from,to:from+range.toString().length};
+    }catch{return null}
+  }
+  const selection=offsets(item);
+  if(!selection)return null;
+  let {from,to}=selection;
+  const candidates=annotations.filter(a=>a.bookId===item.bookId)
+    .flatMap(a=>{const span=offsets(a);return span?[{a,...span}]:[]})
+    .sort((a,b)=>a.from-b.from);
+  const group=new Set<Annotation>();
+  let added=true;
+  while(added){
+    added=false;
+    for(const entry of candidates){
+      if(group.has(entry.a)||entry.from>=to||entry.to<=from)continue;
+      group.add(entry.a);
+      from=Math.min(from,entry.from);
+      to=Math.max(to,entry.to);
+      added=true;
+    }
+  }
+  if(!group.size)return null;
+  const [keep,...rest]=[...group].sort((a,b)=>a.createdAt-b.createdAt);
+  const text=doc.body.textContent??'';
+  let anchor=item.anchor;
+  if(!markdown){
+    const list=runs(doc.body);
+    const start=list.find(run=>run.end>from),end=list.find(run=>run.end>=to);
+    if(!start||!end)return null;
+    const range=doc.createRange();
+    range.setStart(start.node,from-start.start);
+    range.setEnd(end.node,to-end.start);
+    anchor=new CFI(range,base).toString();
+  }
+  const note=[...group].map(a=>a.note.trim()).concat(item.note.trim()).filter(Boolean).join('\n\n');
+  return {item:{...item,id:keep.id,createdAt:keep.createdAt,anchor,quote:text.slice(from,to),note,
+    textAnchor:markdown?textAnchorAt(text,from,to):undefined},removed:rest.map(a=>a.id)};
+}

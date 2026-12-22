@@ -1,7 +1,7 @@
 export const PAPER_WIDTH=794;
 export const PAPER_HEIGHT=1123;
 
-export type PaperPage={overflow:boolean;html:string;notes:string[];anchor:string;spine:number;ids:string[];text:string;chapter:string;printedLabel?:string;textOffset?:number};
+export type PaperPage={overflow:boolean;html:string;notes:string[];anchor:string;spine:number;ids:string[];text:string;chapter:string;tocHref?:string;printedLabel?:string;textOffset?:number};
 
 function textBoundaries(element:Element){
   const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
