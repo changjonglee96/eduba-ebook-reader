@@ -39,13 +39,15 @@ console.log('PASS: reader defaults (Scroll/Single/Spread) and legacy margin migr
 await fs.rm(root,{recursive:true,force:true});
 
 const {effectiveBookStyle,mergeBookStyle,MIN_PDF_ZOOM}=require(out);
-const original={format:'epub',settings:normalizeSettings({mode:'single',theme:'dark',latinFontFamily:'Georgia',backdrop:'black'})};
-const paper={...original,settings:mergeBookStyle(original,{epubPageStyle:'pdf'})};
-const changed={...paper,settings:normalizeSettings(mergeBookStyle(paper,{mode:'spread',latinFontFamily:'Times New Roman',pdfZoom:MIN_PDF_ZOOM}))};
-const effective=effectiveBookStyle(changed).settings;
-check(effective.mode==='spread'&&effective.latinFontFamily==='Times New Roman'&&effective.pdfZoom===.2&&effective.theme==='white','PDF style persists its own layout, font and zoom');
-const restored=mergeBookStyle(changed,{epubPageStyle:'epub'});
-check(restored.mode==='single'&&restored.theme==='dark'&&restored.latinFontFamily==='Georgia'&&restored.backdrop==='black','Switching back restores EPUB settings');
+for(const format of ['epub','md']){
+  const original={format,settings:normalizeSettings({mode:'single',theme:'dark',latinFontFamily:'Georgia',backdrop:'black'})};
+  const paper={...original,settings:mergeBookStyle(original,{epubPageStyle:'pdf'})};
+  const changed={...paper,settings:normalizeSettings(mergeBookStyle(paper,{mode:'spread',latinFontFamily:'Times New Roman',pdfZoom:MIN_PDF_ZOOM}))};
+  const effective=effectiveBookStyle(changed).settings;
+  check(effective.mode==='spread'&&effective.latinFontFamily==='Times New Roman'&&effective.pdfZoom===.2&&effective.theme==='white','PDF style persists its own layout, font and zoom');
+  const restored=mergeBookStyle(changed,{epubPageStyle:'epub'});
+  check(restored.mode==='single'&&restored.theme==='dark'&&restored.latinFontFamily==='Georgia'&&restored.backdrop==='black','Switching back restores the regular reader settings');
+}
 
 const {initialReaderSettings,pdfModeSettings,paperSettingsOf,normalizeReaderDefaults}=require(out);
 for(const format of ['epub','md']){

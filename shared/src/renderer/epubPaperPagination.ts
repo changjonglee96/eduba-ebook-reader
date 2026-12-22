@@ -1,7 +1,7 @@
 export const PAPER_WIDTH=794;
 export const PAPER_HEIGHT=1123;
 
-export type PaperPage={overflow:boolean;html:string;notes:string[];anchor:string;spine:number;ids:string[];text:string;chapter:string};
+export type PaperPage={overflow:boolean;html:string;notes:string[];anchor:string;spine:number;ids:string[];text:string;chapter:string;printedLabel?:string;textOffset?:number};
 
 function textBoundaries(element:Element){
   const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
@@ -26,6 +26,7 @@ export function* paginatePaperSection({
   let checkpoint=performance.now();
   let firstBlock=0;
   function updateNotes(){
+    if(!lookup.size)return [];
     const keys=new Set(Array.from(content.querySelectorAll<HTMLElement>('[data-paper-note]'),element=>element.dataset.paperNote!));
     const entries=Array.from(keys,key=>lookup.get(key)).filter((note):note is string=>!!note);
     notes.innerHTML=entries.map(note=>'<div>'+note+'</div>').join('');

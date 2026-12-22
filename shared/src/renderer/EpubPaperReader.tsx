@@ -1,4 +1,7 @@
 import {epubBytes} from './epubBytes';
+import {renderMarkdownDocument} from './markdown';
+import {annotationTextRange} from './textAnnotations';
+import type {TextAnchor} from '../shared/textAnchor';
 import {MessageSquare,Trash2,X} from 'lucide-react';
 import {createPaperMapper,paintSheets,paperSelection,type PaperOriginal} from './paperAnchors';
 import type {Annotation} from '../shared/types';
@@ -11,26 +14,29 @@ import {readerFontFaces,readerFontFamily,readerFontStackFor} from './fonts';
 import {isNoteReference,noteElement} from './footnote';
 import {normalizeTocItem,type Navigation,type TocItem} from './readerShared';
 import {resolveTocTarget} from './toc';
+import {epubNavPageList,isPagebreak,ncxPageList,pagebreakLabel,printedPageAt,type PageMarker} from './pageNumbers';
 import {PAPER_HEIGHT,PAPER_WIDTH,paginatePaperSection,type PaperPage} from './epubPaperPagination';
 import './epubPaper.css';
 
-type Target={x:number;y:number;anchor:string;quote:string;existing?:Annotation};
+type Target={x:number;y:number;anchor:string;quote:string;textAnchor?:TextAnchor;existing?:Annotation};
 type Props={
   annotations:Annotation[];
+  draftText?:string|null;
   onAnnotate:(item:Annotation)=>Promise<void>;
   onDeleteAnnotation:(id:string)=>Promise<void>;
-  pageControl?:(page:number,jump:(target:string)=>boolean)=>React.ReactNode;
+  pageControl?:(page:string,jump:(target:string)=>boolean)=>React.ReactNode;
   book:Book;onPosition:(position:string)=>void;onNav:(nav:Navigation)=>void;
   onToc:(items:TocItem[])=>void;onTocCurrent?:(href:string|null)=>void;
   onReady:()=>void;onError:(error:string)=>void;onPageClick?:(y:number)=>void;
 };
-type PaperSection={body:HTMLElement;anchors:string[];base:string};
+type PaperSection={body:HTMLElement;anchors:string[];base:string;printedPages:PageMarker[]};
 type PaperSource={section:(spine:number)=>Promise<PaperSection>;toc:TocItem[];hrefs:string[];navPath:string};
-type SheetBook={layout:object;complete:boolean;pages:PaperPage[];toc:TocItem[];hrefs:string[];navPath:string};
+type SheetBook={tocBySection:Map<string,string>;layout:object;complete:boolean;pages:PaperPage[];printedPages:PageMarker[];toc:TocItem[];hrefs:string[];navPath:string};
 const compare=new (ePub as any).CFI();
 
 export function EpubPaperReader(props:Props){
   const {book,onError}=props;
+  const markdown=book.format==='md';
   const originals=useRef<PaperOriginal[]>([]);
   const [menu,setMenu]=useState<Target|null>(null);
   const [note,setNote]=useState<(Target&{draft:string})|null>(null);
@@ -46,7 +52,7 @@ export function EpubPaperReader(props:Props){
   }
   async function addHighlight(target:Target,color:string,draft=''){
     const item=target.existing?{...target.existing,note:draft}:{
-      id:crypto.randomUUID(),bookId:book.id,anchor:target.anchor,quote:target.quote,color,note:draft,createdAt:Date.now()
+      id:crypto.randomUUID(),bookId:book.id,anchor:target.anchor,textAnchor:target.textAnchor,quote:target.quote,color,note:draft,createdAt:Date.now()
     };
     await props.onAnnotate(item);
     setMenu(null);setNote(null);
@@ -94,7 +100,8 @@ export function EpubPaperReader(props:Props){
   const measuring=useRef<HTMLDivElement>(null);
   const current=useRef(0);
   const pendingPage=useRef<number|null>(null);
-  const pendingToc=useRef<string|null>(null);
+  const pendingLabel=useRef<string|null>(null);
+  const pendingToc=useRef<{href:string;base:string}|null>(null);
   const location=useRef(book.position);
   const scrollFrame=useRef(0);
   const [index,setIndex]=useState(0);
@@ -128,6 +135,21 @@ export function EpubPaperReader(props:Props){
     let epub:ReturnType<typeof ePub>|undefined;
     const imageUrls=new Map<string,string>();
     async function load(){
+      if(markdown){
+        const text=props.draftText??new TextDecoder().decode(await window.reader.read(book.id));
+        if(cancelled)return;
+        const {html,toc}=renderMarkdownDocument(text);
+        const doc=document.implementation.createHTMLDocument();
+        doc.body.innerHTML=html;
+        const body=doc.body.cloneNode(true) as HTMLElement;
+        const base='/6/2';
+        originals.current[0]={doc,base,markdown:true};
+        const section={body,base,anchors:[],printedPages:[]};
+        const href='document.md';
+        setSource({section:async()=>section,toc,hrefs:[href],navPath:href});
+        live.current.onToc(toc);
+        return;
+      }
       const data=await epubBytes(book);
       if(cancelled)return;
       epub=ePub(data,{replacements:'none'});
@@ -138,6 +160,25 @@ export function EpubPaperReader(props:Props){
       const hrefs=sections.map(section=>String(section.href));
       const toc=(publication.navigation?.toc||[]).map(normalizeTocItem);
       const navPath=String((publication as any).packaging?.navPath||(publication as any).packaging?.ncxPath||'');
+      // Index the publisher's page list without loading the referenced chapters.
+      const pageLinks=new Map<string,{fragment:string;label:string}[]>();
+      for(const [path,readList] of [
+        [publication.packaging?.ncxPath,ncxPageList],
+        [publication.packaging?.navPath,epubNavPageList],
+      ] as const){
+        if(!path)continue;
+        try{
+          const document=await publication.load(path) as Document;
+          for(const {href,label} of readList(document)){
+            const target=resolveTocTarget(href,path,hrefs);
+            if(!target)continue;
+            const links=pageLinks.get(target.sectionHref)??[];
+            links.push({fragment:target.fragment,label});
+            pageLinks.set(target.sectionHref,links);
+          }
+        }catch{/* An unreadable page list does not prevent opening the book. */}
+        if(cancelled)return;
+      }
       const cache=new Map<number,Promise<PaperSection>>();
       function sectionAt(spine:number){
         let section=cache.get(spine);
@@ -151,7 +192,24 @@ export function EpubPaperReader(props:Props){
         const section=sections[spine];
         await section.load(publication.load.bind(publication));
         if(cancelled)throw Error('Cancelled EPUB load');
-        const doc=section.document.cloneNode(true) as Document;
+        const original=section.document as Document;
+        const printedPages=new Map<string,PageMarker>();
+        function addPrintedPage(cfi:string,label:string){
+          if(!cfi||!label)return;
+          try{
+            if(new (ePub as any).CFI(cfi).spinePos!==spine)return;
+            printedPages.set(cfi,{cfi,label,href:hrefs[spine],spineIndex:spine});
+          }catch{/* Ignore malformed publisher locations. */}
+        }
+        for(const element of original.getElementsByTagName('*')){
+          if(isPagebreak(element))addPrintedPage(section.cfiFromElement(element),pagebreakLabel(element));
+        }
+        for(const {fragment,label} of pageLinks.get(hrefs[spine])??[]){
+          if(fragment.startsWith('epubcfi(')){addPrintedPage(fragment,label);continue}
+          const element=fragment?original.getElementById(fragment):original.body.firstElementChild??original.body;
+          if(element)addPrintedPage(section.cfiFromElement(element),label);
+        }
+        const doc=original.cloneNode(true) as Document;
         const list=Array.from(section.document.body.childNodes,(node:unknown)=>{
           const source=node as Node;
           return section.cfiFromElement(source.nodeType===Node.ELEMENT_NODE?source:source.parentElement);
@@ -186,7 +244,7 @@ export function EpubPaperReader(props:Props){
         if(cancelled)throw Error('Cancelled EPUB load');
         originals.current[spine]={doc:section.document,base:section.cfiBase};
         section.unload();
-        return {body,anchors:list,base:section.cfiBase};
+        return {body,anchors:list,base:section.cfiBase,printedPages:[...printedPages.values()].sort((a,b)=>compare.compare(a.cfi,b.cfi))};
       }
       setSource({section:sectionAt,toc,hrefs,navPath});
       live.current.onToc(toc);
@@ -194,9 +252,9 @@ export function EpubPaperReader(props:Props){
     void load().catch(reportFailure);
     return()=>{cancelled=true;epub?.destroy();for(const url of imageUrls.values())URL.revokeObjectURL(url)};
     function reportFailure(error:unknown){
-      if(!cancelled){console.warn('EPUB print layout',error);setFailed(true);live.current.onError(t('reader.paperUnavailable'))}
+      if(!cancelled){console.warn('Print layout',error);setFailed(true);live.current.onError(t('reader.paperUnavailable'))}
     }
-  },[book.id]);
+  },[book.id,book.contentHash,book.contentUpdatedAt,props.draftText]);
 
   const previousSource=useRef<object|null>(null);
   useEffect(()=>{
@@ -226,16 +284,19 @@ export function EpubPaperReader(props:Props){
       const footer=measure.querySelector<HTMLElement>('.paper-notes')!;
       content.replaceChildren();footer.replaceChildren();footer.hidden=true;
       const pages:PaperPage[]=[];
+      const tocBySection=new Map<string,string>();
+      const printedPages:PageMarker[]=[];
+      const savedOffset=markdown?readTextOffset(location.current):0;
       function publish(complete=false){
         if(!pages.length||cancelled)return;
         if(!shown){
-          const restored=findAnchor(pages,location.current);
+          const restored=markdown?pageAtTextOffset(pages,savedOffset):findAnchor(pages,location.current);
           current.current=restored;setIndex(restored);
           shown=true;
           live.current.onReady();
         }
         lastCommit=performance.now();
-        setResult({layout:generation,complete,pages:pages.slice(),toc,hrefs,navPath});
+        setResult({tocBySection,layout:generation,complete,pages:pages.slice(),printedPages:printedPages.slice(),toc,hrefs,navPath});
       }
       let savedSpine=0;
       try{if(location.current.startsWith('epubcfi('))savedSpine=new (ePub as any).CFI(location.current).spinePos||0}catch{}
@@ -244,6 +305,7 @@ export function EpubPaperReader(props:Props){
         for(const item of items){
           const target=resolveTocTarget(item.href,navPath,hrefs);
           if(target){
+            if(!tocBySection.has(target.sectionHref))tocBySection.set(target.sectionHref,item.href);
             const headings=headingsBySection.get(target.sectionHref)??[];
             headings.push({label:item.label,fragment:target.fragment});
             headingsBySection.set(target.sectionHref,headings);
@@ -255,8 +317,9 @@ export function EpubPaperReader(props:Props){
       let chapter='';
       for(const [spine,href] of hrefs.entries()){
         if(cancelled)return;
-        const {body:raw,anchors,base}=await source!.section(spine);
+        const {body:raw,anchors,base,printedPages:sectionMarkers}=await source!.section(spine);
         if(cancelled)return;
+        printedPages.push(...sectionMarkers);
         const body=raw.cloneNode(true) as HTMLElement;
         const notes=new Map<string,string>();
         for(const link of body.querySelectorAll<HTMLAnchorElement>('a[href]')){
@@ -282,6 +345,7 @@ export function EpubPaperReader(props:Props){
             note.setAttribute('hidden','');
           }catch{/* Malformed publisher links do not stop pagination. */}
         }
+        if(markdown)body.querySelectorAll('.footnotes').forEach(section=>section.setAttribute('hidden',''));
         if(!Array.from(body.childNodes).some(node=>node instanceof Element?!node.hasAttribute('hidden'):!!node.textContent?.trim()))continue;
         const headings=headingsBySection.get(href)??[];
         const chapterEntry=headings[0];
@@ -297,10 +361,14 @@ export function EpubPaperReader(props:Props){
           if(cancelled)return;
           if(!page){await pause();continue}
           mapPage(page);
+          page.printedLabel=printedPageAt(page.anchor,printedPages,(a,b)=>compare.compare(a,b))?.label;
           for(const {label,fragment} of headings){if(fragment&&page.ids.includes(fragment))chapter=label}
           page.chapter=chapter;
           pages.push(page);
-          if((!shown&&spine>=savedSpine&&(!location.current.startsWith('epubcfi(')||spine>savedSpine||compare.compare(page.anchor,location.current)>=0))){
+          const reachedSavedPosition=markdown
+            ?(page.textOffset??0)>=savedOffset
+            :spine>=savedSpine&&(!location.current.startsWith('epubcfi(')||spine>savedSpine||compare.compare(page.anchor,location.current)>=0);
+          if(!shown&&reachedSavedPosition){
             publish();
             await new Promise<void>(resolve=>setTimeout(resolve,0));
             sliceStarted=performance.now();
@@ -314,12 +382,15 @@ export function EpubPaperReader(props:Props){
       publish(true);
     }
     const timer=window.setTimeout(()=>void layout().catch(error=>{
-      if(!cancelled){console.warn('EPUB print pagination',error);setFailed(true);live.current.onError(t('reader.paperUnavailable'))}
+      if(!cancelled){console.warn('Print pagination',error);setFailed(true);live.current.onError(t('reader.paperUnavailable'))}
     }),delay);
     return()=>{cancelled=true;window.clearTimeout(timer)};
   },[source,fontSize,lineHeight,letterSpacing,paragraphSpacing,pageMargin,verticalMargin,align,family]);
 
-  const stride=PAPER_HEIGHT*scale+14;
+  // Whole CSS pixels keep the virtual spacer in step with rendered sheets.
+  const sheetHeight=Math.round(PAPER_HEIGHT*scale);
+  const stride=sheetHeight+14;
+  const scrollIndex=(scroller:HTMLElement)=>Math.floor(Math.max(0,scroller.scrollTop-12+1)/stride);
   function select(next:number,scroll=true){
     if(!result)return;
     const item=Math.max(0,Math.min(next,result.pages.length-1));
@@ -330,16 +401,17 @@ export function EpubPaperReader(props:Props){
     if(current.current===item)return;
     setMenu(null);
     current.current=item;setIndex(item);
-    location.current=result.pages[item].anchor;
+    const page=result.pages[item];
+    location.current=markdown?JSON.stringify({textOffset:page.textOffset??0}):page.anchor;
     live.current.onPosition(location.current);
     const href=result.hrefs[result.pages[item].spine];
-    const entry=result.toc.find(toc=>resolveTocTarget(toc.href,result.navPath,result.hrefs)?.sectionHref===href);
-    live.current.onTocCurrent?.(entry?.href||null);
+    live.current.onTocCurrent?.(result.tocBySection.get(href)??null);
   }
 
   function turn(direction:number){
     if(!result)return;
-    const start=spread?current.current-current.current%2:current.current;
+    const start=mode==='scroll'&&frame.current?scrollIndex(frame.current)
+      :spread?current.current-current.current%2:current.current;
     const next=start+direction*(spread?2:1);
     if(next>=0&&next<result.pages.length)select(next);
     else if(next>=result.pages.length&&!result.complete)pendingPage.current=next;
@@ -366,9 +438,11 @@ export function EpubPaperReader(props:Props){
       if(!target)return;
       const spine=result.hrefs.indexOf(target.sectionHref);
       const exact=result.pages.findIndex(page=>page.spine===spine&&target.fragment&&page.ids.includes(target.fragment));
-      const first=exact>=0?exact:result.pages.findIndex(page=>page.spine===spine);
+      if(exact>=0){pendingToc.current=null;select(exact);return}
+      if(target.fragment&&!result.complete){pendingToc.current={href,base};return}
+      const first=result.pages.findIndex(page=>page.spine===spine);
       if(first>=0){pendingToc.current=null;select(first)}
-      else if(!result.complete)pendingToc.current=href;
+      else if(!result.complete)pendingToc.current={href,base};
     };
 
     if(pendingPage.current!==null&&(pendingPage.current<result.pages.length||result.complete)){
@@ -376,16 +450,26 @@ export function EpubPaperReader(props:Props){
       pendingPage.current=null;
       if(requested<result.pages.length)select(requested);
     }
+    if(pendingLabel.current!==null){
+      const next=pageForLabel(result,pendingLabel.current);
+      if(next>=0||result.complete)pendingLabel.current=null;
+      if(next>=0)select(next);
+    }
     if(pendingToc.current){
       const requested=pendingToc.current;
       pendingToc.current=null;
-      goToc(requested);
+      goToc(requested.href,requested.base);
     }
     live.current.onNav({
       next:()=>turn(1),
       prev:()=>turn(-1),
       scroll:direction=>turn(direction),
       go:value=>{if(/^\d+$/.test(value))select(Number(value)-1);else if(value.startsWith('epubcfi('))select(findAnchor(result.pages,value));else goToc(value)},
+      goAnnotation:markdown?item=>{
+        const original=originals.current[0];
+        const range=original&&annotationTextRange(original.doc.body,item);
+        if(range)select(pageAtTextOffset(result.pages,range.from));
+      }:undefined,
       goToc:href=>goToc(href),clearSearch:()=>{},
       goSearch:match=>select(Number(match.location)),
       search:async(query,isCurrent=()=>true)=>{
@@ -397,7 +481,7 @@ export function EpubPaperReader(props:Props){
         });
       }
     });
-  },[result,mode]);
+  },[result,mode,stride]);
 
 
   useEffect(()=>{
@@ -433,7 +517,7 @@ export function EpubPaperReader(props:Props){
       scrollFrame.current=0;
       if(live.current.book.settings.mode!=='scroll')return;
       const scroller=frame.current;if(!scroller)return;
-      select(Math.floor(Math.max(0,scroller.scrollTop-12+1)/stride),false);
+      select(scrollIndex(scroller),false);
     });
   }
   const scrollWindow=Math.max(2,Math.ceil(size.height/stride)+2);
@@ -445,24 +529,24 @@ export function EpubPaperReader(props:Props){
     return paintSheets(pages,originals.current,props.annotations);
   },[result,props.annotations,begin,end]);
   return <>
-    {result&&props.pageControl?.(index+1,target=>{
-      const page=Number(target);
-      if(!/^\d+$/.test(target)||!Number.isSafeInteger(page)||page<1)return false;
-      if(page>result.pages.length){
-        if(result.complete)return false;
-        pendingPage.current=page-1;
-      }else select(page-1);
+    {result&&props.pageControl?.(result.pages[index]?.printedLabel??String(index+1),target=>{
+      const label=target.trim().toLowerCase();
+      if(!label)return false;
+      const next=pageForLabel(result,label);
+      if(next>=0){pendingLabel.current=null;select(next);return true}
+      if(result.complete)return false;
+      pendingLabel.current=label;
       return true;
     })}
-    <div className="book-stage format-pdf epub-paper-stage" style={typography}>
+    <div className={'book-stage format-pdf epub-paper-stage'+(markdown?' markdown-paper-stage':'')} style={typography}>
     <style>{readerFontFaces(book.settings)}</style>
     <div className={'epub-paper-scroll '+(spread?'paper-spread':'')+(mode==='scroll'?' paper-continuous':' paper-paged')} ref={frame} onScroll={followScroll} aria-busy={!result&&!failed}>
-      {mode==='scroll'&&begin>0&&<div aria-hidden="true" style={{height:begin*stride}}/>}
+      {mode==='scroll'&&begin>0&&<div aria-hidden="true" className="paper-spacer" style={{height:begin*stride}}/>}
       {visible.map((page,offset)=>{
         const number=begin+offset+1;
-        return <div key={number} data-sheet={number-1} className="paper-sheet-space" style={{width:PAPER_WIDTH*scale,height:PAPER_HEIGHT*scale}}>
+        return <div key={number} data-sheet={number-1} className="paper-sheet-space" style={{width:PAPER_WIDTH*scale,height:sheetHeight}}>
           <div className="paper-sheet" style={{transform:`scale(${scale})`}}>
-            <header className={number%2?'paper-odd':'paper-even'}><span>{number}</span><b>{number%2?(page.chapter||book.title):book.title}</b></header>
+            <header className={number%2?'paper-odd':'paper-even'}><span>{page.printedLabel??number}</span><b>{number%2?(page.chapter||book.title):book.title}</b></header>
             <article className={page.overflow?'paper-content paper-content-overflow':'paper-content'} data-paper-spine={page.spine}
               onMouseUp={event=>{if(event.button===0)context(event,page.spine)}}
               onContextMenu={event=>context(event,page.spine)} dangerouslySetInnerHTML={{__html:page.html}} onClick={event=>{
@@ -479,13 +563,18 @@ export function EpubPaperReader(props:Props){
               if(!target)return;
               const spine=result.hrefs.indexOf(target.sectionHref);
               const exact=result.pages.findIndex(p=>p.spine===spine&&target.fragment&&p.ids.includes(target.fragment));
-              select(exact>=0?exact:result.pages.findIndex(p=>p.spine===spine));
+              if(exact<0&&target.fragment&&!result.complete){
+                pendingToc.current={href:link.getAttribute('href')!,base:result.hrefs[page.spine]};
+                return;
+              }
+              const destination=exact>=0?exact:result.pages.findIndex(p=>p.spine===spine);
+              if(destination>=0)select(destination);
             }}/>
             {page.notes.length>0&&<footer className="paper-notes" tabIndex={-1} dangerouslySetInnerHTML={{__html:page.notes.map(note=>'<div>'+note+'</div>').join('')}} onClick={event=>{if((event.target as Element).closest('a'))event.preventDefault()}}/>}
           </div>
         </div>;
       })}
-      {mode==='scroll'&&result&&<div aria-hidden="true" style={{height:Math.max(0,result.pages.length-end)*stride+Math.max(0,size.height-PAPER_HEIGHT*scale-24)}}/>}
+      {mode==='scroll'&&result&&<div aria-hidden="true" className="paper-spacer" style={{height:Math.max(0,result.pages.length-end)*stride+Math.max(0,size.height-sheetHeight-24)}}/>}
       {!result&&<div className="paper-status"  role="status">{t(failed?'reader.paperUnavailable':'reader.paperPreparing')}</div>}
     </div>
     <div className="paper-sheet paper-measure" ref={measuring} aria-hidden="true"><header/><article className="paper-content"/><footer className="paper-notes" hidden/></div>
@@ -511,4 +600,44 @@ function findAnchor(pages:PaperPage[],position:string){
     }
   }catch{/* Invalid or obsolete saved location. */}
   return candidate;
+}
+
+function pageForLabel(book:SheetBook,label:string){
+  const {pages,printedPages,complete}=book;
+  if(!printedPages.length){
+    const number=Number(label);
+    return /^\d+$/.test(label)&&Number.isSafeInteger(number)&&number>=1&&number<=pages.length?number-1:-1;
+  }
+  for(const marker of printedPages){
+    if(marker.label.toLowerCase()!==label)continue;
+    const first=pages.findIndex(page=>page.spine===marker.spineIndex);
+    if(first<0)continue;
+    const last=pages[pages.length-1];
+    if(!complete&&last.spine===marker.spineIndex&&compare.compare(last.anchor,marker.cfi)<0)continue;
+    // A heading marker can precede the first text anchor in its own chapter.
+    return Math.max(first,findAnchor(pages,marker.cfi));
+  }
+  if(pages.some(page=>page.printedLabel?.toLowerCase()===label)){
+    return pages.findIndex(page=>page.printedLabel?.toLowerCase()===label);
+  }
+  const number=Number(label);
+  if(/^\d+$/.test(label)&&Number.isSafeInteger(number)&&number>=1&&!pages[number-1]?.printedLabel){
+    return number<=pages.length?number-1:-1;
+  }
+  return -1;
+}
+
+function readTextOffset(position:string){
+  try{
+    const {textOffset}=JSON.parse(position);
+    return Number.isFinite(textOffset)?Math.max(0,textOffset):0;
+  }catch{return 0}
+}
+
+function pageAtTextOffset(pages:PaperPage[],offset:number){
+  for(let i=pages.length-1;i>0;i--){
+    const start=pages[i].textOffset;
+    if(start!==undefined&&start<=offset)return i;
+  }
+  return 0;
 }

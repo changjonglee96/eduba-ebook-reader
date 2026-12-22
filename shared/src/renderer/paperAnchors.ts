@@ -1,9 +1,11 @@
 import ePub from 'epubjs';
 import type {Annotation} from '../shared/types';
+import {textAnchorAt} from '../shared/textAnchor';
+import {annotationTextRange} from './textAnnotations';
 import type {PaperPage} from './epubPaperPagination';
 
 const CFI=(ePub as any).CFI;
-export type PaperOriginal={doc:Document;base:string};
+export type PaperOriginal={doc:Document;base:string;markdown?:boolean};
 type Run={node:Text;start:number;end:number};
 
 function runs(root:Node){
@@ -40,6 +42,7 @@ export function createPaperMapper(original:PaperOriginal){
       span.append(node);
       if(first){
         first=false;
+        page.textOffset=start;
         while(runIndex<originalRuns.length&&originalRuns[runIndex].end<=start)runIndex++;
         const run=originalRuns[runIndex];
         if(run){
@@ -76,13 +79,30 @@ export function paperSelection(range:Range,original:PaperOriginal){
   source.setStart(a.node,start-a.start);
   source.setEnd(b.node,end-b.start);
   if(source.toString().replace(/\s/g,'')!==range.toString().replace(/\s/g,''))return;
-  return {anchor:new CFI(source,base).toString(),quote:source.toString().trim()};
+  const quote=source.toString().trim();
+  if(original.markdown){
+    const startOfQuote=start+source.toString().indexOf(quote);
+    const blocks=Array.from(doc.body.querySelectorAll('p,h1,h2,h3,h4,li,blockquote'));
+    const block=a.node.parentElement?.closest('p,h1,h2,h3,h4,li,blockquote');
+    return {anchor:String(block?Math.max(0,blocks.indexOf(block)):0),quote,
+      textAnchor:textAnchorAt(doc.body.textContent||'',startOfQuote,startOfQuote+quote.length)};
+  }
+  return {anchor:new CFI(source,base).toString(),quote};
 }
 
 export function paintSheets(pages:PaperPage[],originals:PaperOriginal[],annotations:Annotation[]){
   const ranges=new Map<number,{start:number;end:number;item:Annotation}[]>();
   for(const item of annotations){
     try{
+      if(originals[0]?.markdown){
+        const found=annotationTextRange(originals[0].doc.body,item);
+        if(found){
+          const group=ranges.get(0)??[];
+          group.push({start:found.from,end:found.to,item});
+          ranges.set(0,group);
+        }
+        continue;
+      }
       const cfi=new CFI(item.anchor);
       const {doc}=originals[cfi.spinePos];
       const range=cfi.toRange(doc);

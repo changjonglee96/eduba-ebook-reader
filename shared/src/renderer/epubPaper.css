@@ -36,3 +36,15 @@
 .paper-paged .paper-sheet-space { margin-bottom:0; }
 .paper-spread .paper-sheet-space:first-child:not(:only-child) header span { left:0; right:auto; }
 .paper-spread .paper-sheet-space:last-child:not(:only-child) header span { left:auto; right:0; }
+
+.epub-paper-scroll.paper-continuous {
+  display: flex;
+  flex-direction: column;
+  overflow-anchor: none;
+}
+.paper-spacer { flex-shrink: 0; }
+.markdown-paper-stage .paper-content pre { white-space: pre-wrap; }
+.markdown-paper-stage .paper-content :is(th, td) {
+  border: 1px solid #bcb4a8;
+  padding: .25em .45em;
+}

@@ -86,13 +86,13 @@ export function initialReaderSettings(format:Format,prefs?:ReaderDefaults):Setti
   return format==='pdf'?{...settings,...pdfModeSettings(defaults,'scroll',prefs)}:settings;
 }
 export function effectiveBookStyle(book:Book):Book{
-  if(book.format!=='epub'||book.settings.epubPageStyle!=='pdf')return book;
+  if((book.format!=='epub'&&book.format!=='md')||book.settings.epubPageStyle!=='pdf')return book;
   const paper=book.settings.paperSettings??paperSettingsOf(book.settings);
   return {...book,settings:{...book.settings,...paper,theme:'white'}};
 }
 export function mergeBookStyle(book:Book,patch:Partial<Settings>,prefs?:ReaderDefaults):Settings{
   const settings=book.settings;
-  if(book.format!=='epub')return {...settings,...patch};
+  if(book.format!=='epub'&&book.format!=='md')return {...settings,...patch};
   if(patch.epubPageStyle)return {...settings,...patch,
     paperSettings:settings.paperSettings??(settings.epubPageStyle==='pdf'?paperSettingsOf(settings):pdfModeSettings(defaults,defaults.mode,prefs))};
   if(settings.epubPageStyle!=='pdf')return {...settings,...patch};

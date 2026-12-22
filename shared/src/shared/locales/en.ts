@@ -122,7 +122,7 @@ export const en = {
   "reader.notes": "Highlights and Notes",
   "reader.pageStyle": "Page Style",
   "reader.paperPreparing": "Preparing print layout…",
-  "reader.paperUnavailable": "The print layout could not open this EPUB.",
+  "reader.paperUnavailable": "The print layout could not open this book.",
   "reader.mode": "Reading Mode",
   "reader.single": "Single Page",
   "reader.expandToc": "Expand all entries",

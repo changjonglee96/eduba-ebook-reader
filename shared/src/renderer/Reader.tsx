@@ -52,7 +52,7 @@ type FootnoteState={id:number;html:string;x:number;y:number;anchorX:number;ancho
 type ReaderProps={onPageClick?:(y:number)=>void;book:Book;toc:TocItem[];settingsOpen:boolean;editing:boolean;draftText:string|null;annotations:Annotation[];onPosition:(s:string)=>void;onNav:(n:Navigation)=>void;onToc:(items:TocItem[])=>void;onAnnotate:(a:Annotation)=>Promise<void>;onDeleteAnnotation:(id:string)=>Promise<void>;onFootnoteControl:(dismiss:(()=>boolean)|null)=>void;onReady:()=>void;onError:(s:string)=>void;tocOpen?:boolean;onTocCurrent?:(href:string|null)=>void;keyIntercept?:React.RefObject<(event:KeyboardEvent)=>boolean>};
 
 export function Reader(props:ReaderProps){
-  if(props.book.format==='epub'&&props.book.settings.epubPageStyle==='pdf')return <EpubPaperReader {...props}/>;
+  if((props.book.format==='epub'||props.book.format==='md')&&props.book.settings.epubPageStyle==='pdf')return <EpubPaperReader {...props}/>;
   return <StandardReader {...props}/>;
 }
 
