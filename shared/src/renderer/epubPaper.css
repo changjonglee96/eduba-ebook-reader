@@ -48,3 +48,14 @@
   border: 1px solid #bcb4a8;
   padding: .25em .45em;
 }
+
+.paper-content mark.folio-search-hit {
+  background: #eab44cbd;
+  color: inherit;
+}
+
+.paper-content [data-paper-note],
+.paper-content [data-paper-note] * {
+  color: inherit;
+  text-decoration: none;
+}
