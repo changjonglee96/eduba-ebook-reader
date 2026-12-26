@@ -6,7 +6,7 @@
   const api = {};
   Object.defineProperty(window, 'edubaCheckForUpdate', {value: () => call('checkForUpdate')});
   const actions = [
-    'load', 'importFiles', 'saveBook', 'deleteBook', 'deleteBooks', 'saveAnnotation',
+    'readLayout', 'saveLayout', 'load', 'importFiles', 'saveBook', 'deleteBook', 'deleteBooks', 'saveAnnotation',
     'deleteAnnotation', 'saveLocale', 'saveLibraryView', 'setReaderDefault', 'createFolder',
     'renameFolder', 'deleteFolder', 'moveBooks', 'getSyncStatus', 'chooseSyncFolder',
     'saveSyncPreferences', 'syncNow', 'disconnectSync', 'setAppleBooks', 'getPdfPreferences',

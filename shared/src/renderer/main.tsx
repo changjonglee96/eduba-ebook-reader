@@ -96,7 +96,7 @@ function App({initialStore}:{initialStore:Store}){
   const activeBook=books.find(b=>b.id===active);
   const book=activeBook&&effectiveBookStyle(activeBook);
   // Tabs: each shows the Library (with its open folder) or one book. `active`/`currentFolder` are the shown tab's
-  // values; the others are kept in `tabs`. Readers of hidden tabs stay mounted so switching is instant.
+  // values; the others are kept in `tabs`.
   const [tabs,setTabs]=useState<{id:string;bookId:string|null;folder:string|null}[]>([{id:'tab-1',bookId:null,folder:null}]);
   const [activeTab,setActiveTab]=useState('tab-1');const activeTabRef=useRef(activeTab);activeTabRef.current=activeTab;
   const searchScope=activeTab+':'+(active||'');
@@ -104,6 +104,19 @@ function App({initialStore}:{initialStore:Store}){
   const tabCounter=useRef(1),tabStates=useRef(new Map<string,{nav:Navigation|null;toc:TocItem[]}>());
   const tabState=(id:string)=>{let state=tabStates.current.get(id);if(!state){state={nav:null,toc:[]};tabStates.current.set(id,state)}return state};
   const openTabs=tabs.map(tab=>tab.id===activeTab?{...tab,bookId:active}:tab).filter(tab=>tab.bookId);
+  // Keep the current reader and two recent readers live. Older tabs retain
+  // their book and position but release the document and navigation callbacks.
+  const [recentTabs,setRecentTabs]=useState<string[]>([]);
+  useEffect(()=>{
+    if(!active)return;
+    setRecentTabs(previous=>[activeTab,...previous.filter(id=>id!==activeTab&&tabs.some(tab=>tab.id===id&&tab.bookId))].slice(0,3));
+  },[activeTab,active]);
+  const mountedTabs=openTabs.filter(tab=>tab.id===activeTab||recentTabs.includes(tab.id));
+  useEffect(()=>{
+    for(const id of tabStates.current.keys()){
+      if(!mountedTabs.some(tab=>tab.id===id))tabStates.current.delete(id);
+    }
+  },[recentTabs]);
   // Navigation callbacks retain document handles. Drop them as soon as a tab returns to the Library.
   useEffect(()=>{
     if(active===null){tabStates.current.delete(activeTab);setNav(null)}
@@ -424,7 +437,9 @@ function App({initialStore}:{initialStore:Store}){
   function changeLibraryView(view:LibraryView){setLibraryView(view);setLibraryOrder(null);window.reader.saveLibraryView(view).catch(e=>setError(String(e)))}
   function closeSearch(){clearBookSearch();setSearchOpen(false)}
   function openSearch(){setSearchOpen(true);setSettingsOpen(false);setNotesOpen(false);setTocOpen(false);requestAnimationFrame(()=>{searchInput.current?.focus();searchInput.current?.select()})}
-  function goResult(index:number){if(!results.length)return;const next=(index+results.length)%results.length;setSearchActive(next);nav?.goSearch(results[next])}
+  const [searchLimit,setSearchLimit]=useState(100);
+  useEffect(()=>setSearchLimit(100),[bookSearch,searchScope]);
+  function goResult(index:number){if(!results.length)return;const next=(index+results.length)%results.length;setSearchLimit(limit=>Math.max(limit,next+1));setSearchActive(next);nav?.goSearch(results[next])}
   function goNote(index:number){if(!bookAnnotations.length)return;const next=bookAnnotations[(index+bookAnnotations.length)%bookAnnotations.length];setNoteActive(next.id);if(nav?.goAnnotation)nav.goAnnotation(next);else nav?.go(next.anchor)}
   // The focused highlight list owns its arrows. Book content keeps page navigation.
   function noteKey(e:KeyboardEvent){
@@ -632,8 +647,8 @@ function App({initialStore}:{initialStore:Store}){
         if(!offer||offer.dismissed||Date.parse(offer.updatedAt)<=(Date.parse(openedPositionAt.current.id===viewBook.id?openedPositionAt.current.at:viewBook.positionUpdatedAt||'')||0))return null;
         const dismiss=()=>commitBook(viewBook.id,{appleBooksPosition:{...offer,dismissed:true}});
         return <div className="apple-books-resume" role="status"><span>{t('appleBooks.resume',{date:new Date(offer.updatedAt).toLocaleString(localeTag(),{dateStyle:'medium',timeStyle:'short'})})}</span><button className="primary" onClick={()=>{nav?.go(offer.cfi);void dismiss()}}>{t('appleBooks.resumeGo')}</button><button onClick={()=>void dismiss()}>{t('appleBooks.resumeDismiss')}</button></div>})()}
-      <div className={'reading-area theme-'+(viewBook.settings.epubPageStyle==='pdf'?'white':viewBook.settings.theme)+(viewBook.format!=='pdf'&&viewBook.settings.backdrop==='black'?' backdrop-black':'')} tabIndex={-1} onMouseDownCapture={e=>{if(e.detail>1&&(e.target as Element).matches('.reading-area,.book-stage,.prose-scroll,.prose,.pdf-reader,.pdf-page,.pdf-page-surface,.pdf-text-layer'))e.preventDefault()}} onPointerDown={onBackgroundDown} onPointerUp={onBackgroundUp} onWheel={event=>{if(viewBook.settings.mode!=='scroll'||event.target!==event.currentTarget)return;const source=event.currentTarget.querySelector('.epub-host .epub-container,.prose-scroll,.pdf-scroll,.epub-paper-scroll') as HTMLElement|null;if(!source)return;event.preventDefault();source.scrollBy({left:event.deltaX,top:event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?source.clientHeight:1),behavior:'instant'})}}>{openTabs.map(tab=>{const tabBook=books.find(item=>item.id===tab.bookId);if(!tabBook)return null;const shown=tab.id===activeTab;
-        // Every tab with a book keeps its Reader alive; only the shown tab is visible and interactive.
+      <div className={'reading-area theme-'+(viewBook.settings.epubPageStyle==='pdf'?'white':viewBook.settings.theme)+(viewBook.format!=='pdf'&&viewBook.settings.backdrop==='black'?' backdrop-black':'')} tabIndex={-1} onMouseDownCapture={e=>{if(e.detail>1&&(e.target as Element).matches('.reading-area,.book-stage,.prose-scroll,.prose,.pdf-reader,.pdf-page,.pdf-page-surface,.pdf-text-layer'))e.preventDefault()}} onPointerDown={onBackgroundDown} onPointerUp={onBackgroundUp} onWheel={event=>{if(viewBook.settings.mode!=='scroll'||event.target!==event.currentTarget)return;const source=event.currentTarget.querySelector('.epub-host .epub-container,.prose-scroll,.pdf-scroll,.epub-paper-scroll') as HTMLElement|null;if(!source)return;event.preventDefault();source.scrollBy({left:event.deltaX,top:event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?source.clientHeight:1),behavior:'instant'})}}>{mountedTabs.map(tab=>{const tabBook=books.find(item=>item.id===tab.bookId);if(!tabBook)return null;const shown=tab.id===activeTab;
+
         return <div key={tab.id} className={'tab-reader'+(shown?' active':'')} aria-hidden={!shown} inert={!shown}><Reader onPageClick={shown&&(toolbarVisible||tocOpen||settingsOpen||searchOpen||notesOpen)?closeToolbarControls:undefined} key={tabBook.id} keyIntercept={shown?searchKeyRef:undefined} tocOpen={shown&&tocOpen} onTocCurrent={shown?setTocCurrent:undefined} book={effectiveBookStyle(tabBook)} toc={shown?toc:tabState(tab.id).toc} settingsOpen={shown&&settingsOpen} editing={shown&&!!editSession} draftText={shown?markdownDraft:null} annotations={annotationsByBook.get(tabBook.id)||NO_ANNOTATIONS} onPosition={position=>commitBook(tabBook.id,{position})} onNav={next=>{tabState(tab.id).nav=next;if(activeTabRef.current===tab.id)setNav(next)}} onToc={items=>{tabState(tab.id).toc=items;if(activeTabRef.current===tab.id)setToc(items)}} onAnnotate={saveAnnotation} onDeleteAnnotation={deleteAnnotation} onFootnoteControl={dismiss=>{if(activeTabRef.current===tab.id)dismissFootnote.current=dismiss}} onReady={()=>{if(activeTabRef.current===tab.id)setReaderReady(true)}} onError={message=>{setError(message);if(activeTabRef.current===tab.id)setReaderReady(true)}}/></div>})}</div>
       {tocPresence.mounted&&toc.length>0&&<aside className={'side-panel toc-panel animated-panel'+(tocPresence.visible?' panel-visible':'')} aria-hidden={!tocOpen}><TocEntries items={toc} current={tocCurrent} expanded={viewBook.settings.tocExpanded}
         foldable={viewBook.format==='epub'||viewBook.format==='pdf'} onClose={()=>setTocOpen(false)}
@@ -668,7 +683,11 @@ function App({initialStore}:{initialStore:Store}){
         {viewBook.format!=='pdf'&&<section><label className="section-label">{t('reader.align')}</label><div className="segmented"><button className={modeLayout(viewBook.settings).align==='left'?'active':''} onClick={()=>updateLayoutSetting('align','left')}>{t('reader.left')}</button><button className={modeLayout(viewBook.settings).align==='justify'?'active':''} onClick={()=>updateLayoutSetting('align','justify')}>{t('reader.justify')}</button></div></section>}
       </aside>}
       {notesOpen&&<aside className="side-panel notes-panel"><div className="panel-head"><h2>{t('reader.notes')}</h2><button className="icon-button" onClick={()=>setNotesOpen(false)} aria-label={t('common.close')}><PanelRightClose size={19}/></button></div><p className="panel-help">{t('reader.notesHelp')}</p>{bookAnnotations.map((a,i)=><div className={'note-card'+(a.id===noteActive?' active':'')} key={a.id}><button className="note-quote" aria-current={a.id===noteActive||undefined} onClick={()=>goNote(i)} style={{borderColor:a.color}}>{a.quote}</button><textarea placeholder={t('reader.addNote')} value={a.note} onChange={e=>saveAnnotation({...a,note:e.target.value})}/><button className="note-delete" onClick={()=>deleteAnnotation(a.id)}><Trash2 size={14}/> {t('common.delete')}</button></div>)}</aside>}
-      {searchOpen&&<aside className="side-panel search-panel"><div className="panel-head"><h2>{t('reader.search')}</h2><button className="icon-button" onClick={closeSearch} aria-label={t('common.close')}><PanelRightClose size={19}/></button></div><div className="searchbox"><Search size={17}/><input ref={searchInput} autoFocus placeholder={t('reader.query')} value={bookSearch} onChange={e=>runSearch(e.target.value)}/></div><div className="search-results">{bookSearch.trim().length>1&&<p className="panel-help" role="status">{results.length?t('reader.results',{count:results.length}):t('reader.noResults')}</p>}{results.map((r,i)=><button key={i} className={i===searchActive?'active':undefined} aria-current={i===searchActive||undefined} onClick={()=>goResult(i)}>{r.page?t('reader.pdfResult',{page:r.page,text:r.text||''}):r.label}</button>)}</div></aside>}
+      {searchOpen&&<aside className="side-panel search-panel" onScroll={event=>{
+        const panel=event.currentTarget;
+        if(panel.scrollTop+panel.clientHeight>=panel.scrollHeight-300)
+          setSearchLimit(limit=>Math.min(results.length,limit+100));
+      }}><div className="panel-head"><h2>{t('reader.search')}</h2><button className="icon-button" onClick={closeSearch} aria-label={t('common.close')}><PanelRightClose size={19}/></button></div><div className="searchbox"><Search size={17}/><input ref={searchInput} autoFocus placeholder={t('reader.query')} value={bookSearch} onChange={e=>runSearch(e.target.value)}/></div><div className="search-results">{bookSearch.trim().length>0&&<p className="panel-help" role="status">{results.length?t('reader.results',{count:results.length}):t('reader.noResults')}</p>}{results.slice(0,Math.max(100,searchLimit)).map((r,i)=><button key={i} className={i===searchActive?'active':undefined} aria-current={i===searchActive||undefined} onClick={()=>goResult(i)}>{r.page?t('reader.pdfResult',{page:r.page,text:r.text||''}):r.label}</button>)}</div></aside>}
     </div>}
     {!book&&editingBook&&books.find(item=>item.id===editingBook)&&<BookSettings key={editingBook} book={books.find(item=>item.id===editingBook)!} onClose={()=>setEditingBook(null)} onError={setError} onEdit={()=>openEditor(editingBook)} onSave={(title,author)=>commitBook(editingBook,{title,author,metadataEdited:true})} onFinished={finished=>commitBook(editingBook,{finished})}/>}
     {!book&&<AppSettings open={appSettingsOpen} locale={locale} onClose={()=>setAppSettingsOpen(false)} onLocale={changeLocale}><SyncSettingsPanel preferences={syncPreferences} status={syncStatus} appleBooks={appleBooks} onAppleBooks={enabled=>{setAppleBooks(enabled);void window.reader.setAppleBooks(enabled).then(setAppleBooks,e=>{setAppleBooks(!enabled);setError(String(e))})}} onToggle={toggleSync} onChoose={chooseSyncFolder} onFiles={enabled=>void saveSyncPreferences({syncBookFiles:enabled})} onSync={()=>void syncNow()} onDisconnect={()=>void disconnectSync()}/></AppSettings>}

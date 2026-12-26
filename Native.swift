@@ -763,6 +763,7 @@ final class ReaderHost: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
     }
 
     private let actions: [String: String] = [
+        "readLayout": "read-layout", "saveLayout": "save-layout",
         "load": "load", "importFiles": "import", "read": "read", "saveBook": "save-book",
         "deleteBook": "delete-book", "deleteBooks": "delete-books", "saveAnnotation": "save-annotation",
         "deleteAnnotation": "delete-annotation", "saveLocale": "save-locale", "saveLibraryView": "save-library-view",

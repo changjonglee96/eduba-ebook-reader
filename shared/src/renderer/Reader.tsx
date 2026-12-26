@@ -736,7 +736,7 @@ function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,ann
         const out:SearchResult[]=[],pattern=literalQuery(q);
         let deadline=performance.now()+12;
         for(const section of (epub.spine as any).spineItems){
-          if(out.length>=80||disposed||!isCurrent())break;
+          if(disposed||!isCurrent())break;
           try{
             const doc:Document=section.document??await epub.load(section.url);
             if(disposed||!isCurrent())return [];
@@ -746,7 +746,7 @@ function StandardReader({onPageClick,book,toc,settingsOpen,editing,draftText,ann
                 const at=hit.index!,end=at+hit[0].length;
                 const cfi=section.cfiFromRange(locate(nodes,at,end));
                 out.push({label:text.slice(Math.max(0,at-60),end+75),location:cfi,anchor:cfi,query:q});
-                if(out.length>=80)return out;
+
               }
               if(performance.now()>deadline){
                 await new Promise(resolve=>setTimeout(resolve));

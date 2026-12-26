@@ -28,6 +28,40 @@ function ask(action, args) {
 const ipcMain = new EventEmitter();
 const invocations = new Map();
 ipcMain.handle = (channel, callback) => invocations.set(channel, callback);
+// The reader WebView is nonpersistent. Keep numeric page breaks in the local
+// vault, outside the synced books directory, and serialize writes across tabs.
+const layoutDirectory = path.join(root, 'layout-cache');
+function layoutFile(key) {
+  const id = require('node:crypto').createHash('sha256').update(key).digest('hex');
+  return path.join(layoutDirectory, id + '.json');
+}
+ipcMain.handle('read-layout', async (_, key) => {
+  try {
+    return JSON.parse(await fs.readFile(layoutFile(key), 'utf8'));
+  } catch { return null; }
+});
+let layoutWrites = Promise.resolve();
+ipcMain.handle('save-layout', (_, key, plan) => {
+  const data = JSON.stringify(plan);
+  if (data.length > 4000000) return false;
+  layoutWrites = layoutWrites.then(async () => {
+    await fs.mkdir(layoutDirectory, {recursive:true});
+    const destination = layoutFile(key);
+    await fs.writeFile(destination + '.tmp', data, {mode:0o600});
+    await fs.rename(destination + '.tmp', destination);
+    const names = (await fs.readdir(layoutDirectory)).filter(name => /^[a-f0-9]{64}\.json$/.test(name));
+    if (names.length > 12) {
+      const files = await Promise.all(names.map(async name => {
+        const file = path.join(layoutDirectory,name);
+        return {file,time:(await fs.stat(file)).mtimeMs};
+      }));
+      files.sort((a,b) => b.time-a.time);
+      for (const entry of files.slice(12)) await fs.unlink(entry.file);
+    }
+    return true;
+  }).catch(() => false);
+  return layoutWrites;
+});
 const resources = new Map();
 const protocol = {
   registerSchemesAsPrivileged() {},

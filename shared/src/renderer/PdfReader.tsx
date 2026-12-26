@@ -5,7 +5,8 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import type {PDFDocumentProxy,PDFPageProxy} from 'pdfjs-dist';
 import type {Book} from '../shared/types';
 import {pdfOutline,type PdfTarget} from './pdfOutline';
-import type {Navigation,TocItem} from './readerShared';
+import {literalQuery} from './searchRanges';
+import type {Navigation,TocItem,SearchResult} from './readerShared';
 import {t} from '../shared/i18n';
 import {useLocale} from './useLocale';
 import './pdf.css';
@@ -22,7 +23,7 @@ export function PdfReader(props:Props){
   useLocale();const {book}=props,settings=book.settings,mode=settings.mode;
   const viewport=useRef<HTMLDivElement>(null),callbacks=useRef(props);callbacks.current=props;
   const anchor=useRef(location(book.position)),restoring=useRef(false),passwordUpdate=useRef<((value:string)=>void)|null>(null);
-  const [doc,setDoc]=useState<PDFDocumentProxy|null>(null),[sizes,setSizes]=useState<PageSize[]>([]),[current,setCurrent]=useState(anchor.current.pageIndex),[bounds,setBounds]=useState({width:0,height:0}),[error,setError]=useState(''),[password,setPassword]=useState<string|null>(null),[wrongPassword,setWrongPassword]=useState(false),[attempt,setAttempt]=useState(0),[query,setQuery]=useState('');
+  const [doc,setDoc]=useState<PDFDocumentProxy|null>(null),[sizes,setSizes]=useState<PageSize[]>([]),[current,setCurrent]=useState(anchor.current.pageIndex),[bounds,setBounds]=useState({width:0,height:0}),[error,setError]=useState(''),[password,setPassword]=useState<string|null>(null),[wrongPassword,setWrongPassword]=useState(false),[attempt,setAttempt]=useState(0),[selectedHit,setSelectedHit]=useState<SearchResult|null>(null);
   const [targets,setTargets]=useState(new Map<string,PdfTarget>());
   const request=useRef(0);
   const goRef=useRef<(index:number,offset?:number)=>void>(()=>{});
@@ -80,7 +81,54 @@ export function PdfReader(props:Props){
       },scroll:direction=>{
         const source=viewport.current;
         if(source)source.scrollBy({top:direction*source.clientHeight*.9,behavior:'smooth'});
-      },next:()=>turn(1),prev:()=>turn(-1),go:value=>goRef.current((Number(value)||1)-1),goSearch:result=>{setQuery(result.query||'');goRef.current((Number(result.location)||1)-1)},clearSearch:()=>setQuery(''),search:async(q,isCurrent=()=>true)=>{try{const results=[],needle=q.toLocaleLowerCase();for(let i=1;i<=loaded.numPages;i++){if(dead||!isCurrent())return [];let text=pageTexts.get(i);if(text===undefined){text=(await (await loaded.getPage(i)).getTextContent()).items.map(item=>'str'in item?item.str:'').join(' ');if(dead||!isCurrent())return [];pageTexts.set(i,text)}/* page text is extracted once per document */const at=text.toLocaleLowerCase().indexOf(needle);if(at>=0)results.push({page:i,text:text.slice(Math.max(0,at-40),at+q.length+70),label:'',location:String(i),query:q})}return results}catch(error){if(dead)return [];throw error}}});
+      },next:()=>turn(1),prev:()=>turn(-1),go:value=>goRef.current((Number(value)||1)-1),
+      goSearch:result=>{
+        setSelectedHit(result);
+        goRef.current((Number(result.location)||1)-1);
+      },
+      clearSearch:()=>setSelectedHit(null),
+      search:async(q,isCurrent=()=>true)=>{
+        const needle=q.trim();
+        if(!needle)return [];
+        const results:SearchResult[]=[];
+        const pattern=literalQuery(needle);
+        let previous='';
+        for(let i=1;i<=loaded.numPages;i++){
+          if(dead||!isCurrent())return [];
+          let text=pageTexts.get(i);
+          if(text===undefined){
+            try{
+              const page=await loaded.getPage(i);
+              const content=await page.getTextContent();
+              if(dead||!isCurrent())return [];
+              text=content.items.map(item=>'str'in item?item.str:'').join(' ');
+              pageTexts.set(i,text);
+            }catch(error){if(dead)return [];throw error}
+          }
+          if(previous&&needle.length>1){
+            const left=previous.trimEnd().slice(1-needle.length);
+            const right=text.trimStart().slice(0,needle.length-1);
+            for(const space of [' ','']){
+              const combined=left+space+right;
+              pattern.lastIndex=0;
+              const hit=pattern.exec(combined);
+              const boundary=left.length+space.length;
+              if(!hit||hit.index>=left.length||hit.index+hit[0].length<=boundary)continue;
+              results.push({page:i-1,location:String(i-1),label:'',query:hit[0],text:combined,
+                parts:[{anchor:String(i-1),from:0,text:left.slice(hit.index)},
+                  {anchor:String(i),from:0,text:right.slice(0,hit.index+hit[0].length-boundary)}]});
+              break;
+            }
+          }
+          pattern.lastIndex=0;
+          const hit=pattern.exec(text);
+          if(hit)results.push({page:i,location:String(i),label:'',query:needle,
+            text:text.slice(Math.max(0,hit.index-40),hit.index+needle.length+70)});
+          previous=text;
+        }
+        return results;
+      }});
+
     })().catch(e=>{if(!dead)failure(e)});
     return()=>{dead=true;release();passwordUpdate.current=null;void task?.destroy().catch(e=>console.error('PDF cleanup:',e))};
   },[book.id,book.fileHash,attempt]);
@@ -192,7 +240,7 @@ export function PdfReader(props:Props){
     anchor.current={type:'pdf',pageIndex:i,pageOffset:Math.max(0,Math.min(.99,(y-offsets[i])/dimensions[i].height))};setCurrent(i);
     if(pending.current===undefined)pending.current=window.setTimeout(persist,200)};
   return <><div ref={viewport} onMouseUp={props.onTextContext} onContextMenu={props.onTextContext} className={'pdf-scroll pdf-reader pdf-mode-'+mode} onScroll={onScroll} aria-busy={!doc&&!error&&password===null} style={{padding:0,gap}}>
-    {error?<div className="pdf-status" role="alert"><p>{t(error as 'pdf.invalid')}</p><button onClick={()=>setAttempt(n=>n+1)}>{t('pdf.retry')}</button></div>:password!==null?<form className="pdf-status" onSubmit={e=>{e.preventDefault();passwordUpdate.current?.(password);setPassword(null)}}><label>{t(wrongPassword?'pdf.passwordWrong':'pdf.password')}<input autoFocus type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button type="submit">{t('pdf.unlock')}</button></form>:!doc?<div className="pdf-status" role="status">{t('pdf.opening')}</div>:indices.map(i=><Page key={i} motion={motion} onTextLayer={props.onTextLayer} doc={doc} index={i} before={i===start?top:0} after={i===end-1?bottom:0} total={sizes.length} width={dimensions[i].width} height={dimensions[i].height} known={sizes[i].known||measured.current.has(i)} onMeasure={size=>measurePage(i,size)} query={query} onReady={()=>callbacks.current.onReady()} onError={failure}/>)}
+    {error?<div className="pdf-status" role="alert"><p>{t(error as 'pdf.invalid')}</p><button onClick={()=>setAttempt(n=>n+1)}>{t('pdf.retry')}</button></div>:password!==null?<form className="pdf-status" onSubmit={e=>{e.preventDefault();passwordUpdate.current?.(password);setPassword(null)}}><label>{t(wrongPassword?'pdf.passwordWrong':'pdf.password')}<input autoFocus type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button type="submit">{t('pdf.unlock')}</button></form>:!doc?<div className="pdf-status" role="status">{t('pdf.opening')}</div>:indices.map(i=><Page key={i} motion={motion} onTextLayer={props.onTextLayer} doc={doc} index={i} before={i===start?top:0} after={i===end-1?bottom:0} total={sizes.length} width={dimensions[i].width} height={dimensions[i].height} known={sizes[i].known||measured.current.has(i)} onMeasure={size=>measurePage(i,size)} query={selectedHit?.parts?(selectedHit.parts.find(part=>part.anchor===String(i+1))?.text??''):(selectedHit?.query??'')} onReady={()=>callbacks.current.onReady()} onError={failure}/>)}
   </div></>;
 }
 function paintPdfSearch(layer:Element,query:string){

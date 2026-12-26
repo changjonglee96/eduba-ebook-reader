@@ -90,8 +90,9 @@ export function paperSelection(range:Range,original:PaperOriginal){
   return {anchor:new CFI(source,base).toString(),quote};
 }
 
-export function paintSheets(pages:PaperPage[],originals:PaperOriginal[],annotations:Annotation[]){
-  const ranges=new Map<number,{start:number;end:number;item:Annotation}[]>();
+type HighlightRange={start:number;end:number;item:Annotation};
+function indexAnnotations(originals:PaperOriginal[],annotations:Annotation[],visible:Set<number>){
+  const ranges=new Map<number,HighlightRange[]>();
   for(const item of annotations){
     try{
       if(originals[0]?.markdown){
@@ -104,6 +105,7 @@ export function paintSheets(pages:PaperPage[],originals:PaperOriginal[],annotati
         continue;
       }
       const cfi=new CFI(item.anchor);
+      if(!visible.has(cfi.spinePos)||!originals[cfi.spinePos])continue;
       const {doc}=originals[cfi.spinePos];
       const range=cfi.toRange(doc);
       if(!range||range.collapsed)continue;
@@ -116,35 +118,62 @@ export function paintSheets(pages:PaperPage[],originals:PaperOriginal[],annotati
       ranges.set(cfi.spinePos,group);
     }catch{/* An obsolete CFI must not prevent other annotations from rendering. */}
   }
-  return pages.map(page=>{
-    const group=ranges.get(page.spine);
-    if(!group)return page;
-    const body=document.createElement('div');
-    body.innerHTML=page.html;
-    for(const span of body.querySelectorAll<HTMLElement>('[data-paper-offset]')){
-      const offset=Number(span.dataset.paperOffset);
-      const text=span.textContent||'';
-      let cursor=0;
-      for(const {item,start,end} of group.sort((a,b)=>a.start-b.start)){
-        const left=Math.max(cursor,start-offset),right=Math.min(text.length,end-offset);
-        if(left>=right)continue;
-        if(!cursor)span.replaceChildren();
-        span.append(text.slice(cursor,left));
-        const mark=document.createElement('mark');
-        mark.dataset.annotation=item.id;
-        mark.textContent=text.slice(left,right);
-        if(item.note.trim()){
-          mark.className='paper-note-mark';
-          mark.title=item.note;
-          if(offset+right===end)mark.classList.add('paper-note-end');
-        }else mark.style.backgroundColor='color-mix(in srgb, '+item.color+' 52%, transparent)';
-        span.append(mark);
-        cursor=right;
+  for(const group of ranges.values())group.sort((a,b)=>a.start-b.start);
+  return ranges;
+}
+
+export function createSheetPainter(annotations:Annotation[]){
+  const ranges:ReturnType<typeof indexAnnotations>=new Map();
+  const indexed=new Map<number,PaperOriginal>();
+  const rendered=new WeakMap<PaperPage,PaperPage>();
+  return (pages:PaperPage[],originals:PaperOriginal[])=>{
+    if(!annotations.length)return pages;
+    const missing=new Set(pages.map(page=>page.spine).filter(i=>originals[i]&&indexed.get(i)!==originals[i]));
+    if(missing.size){
+      const additions=indexAnnotations(originals,annotations,missing);
+      for(const i of missing){
+        indexed.set(i,originals[i]);
+        ranges.set(i,additions.get(i)??[]);
       }
-      if(cursor)span.append(text.slice(cursor));
     }
-    return {...page,html:body.innerHTML};
-  });
+    return pages.map(page=>{
+      const cached=rendered.get(page);
+      if(cached)return cached;
+      const painted=paintSheet(page,ranges.get(page.spine));
+      rendered.set(page,painted);
+      return painted;
+    });
+  };
+}
+
+function paintSheet(page:PaperPage,group:HighlightRange[]|undefined){
+  if(!group?.length)return page;
+  const body=document.createElement('div');
+  body.innerHTML=page.html;
+  for(const span of body.querySelectorAll<HTMLElement>('[data-paper-offset]')){
+    const offset=Number(span.dataset.paperOffset);
+    const text=span.textContent||'';
+    let cursor=0;
+    for(const {item,start,end} of group){
+      if(start>=offset+text.length)break;
+      const left=Math.max(cursor,start-offset),right=Math.min(text.length,end-offset);
+      if(left>=right)continue;
+      if(!cursor)span.replaceChildren();
+      span.append(text.slice(cursor,left));
+      const mark=document.createElement('mark');
+      mark.dataset.annotation=item.id;
+      mark.textContent=text.slice(left,right);
+      if(item.note.trim()){
+        mark.className='paper-note-mark';
+        mark.title=item.note;
+        if(offset+right===end)mark.classList.add('paper-note-end');
+      }else mark.style.backgroundColor='color-mix(in srgb, '+item.color+' 52%, transparent)';
+      span.append(mark);
+      cursor=right;
+    }
+    if(cursor)span.append(text.slice(cursor));
+  }
+  return {...page,html:body.innerHTML};
 }
 
 export function mergePaperHighlight(original:PaperOriginal,spine:number,item:Annotation,annotations:Annotation[]){
