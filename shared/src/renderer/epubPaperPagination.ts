@@ -25,10 +25,13 @@ export function* paginatePaperSection({
 }):Generator<PaperPage|null>{
   let checkpoint=performance.now();
   let firstBlock=0;
+  let previousNotes:string[]=[];
   function updateNotes(){
     if(!lookup.size)return [];
     const keys=new Set(Array.from(content.querySelectorAll<HTMLElement>('[data-paper-note]'),element=>element.dataset.paperNote!));
     const entries=Array.from(keys,key=>lookup.get(key)).filter((note):note is string=>!!note);
+    if(entries.length===previousNotes.length&&entries.every((note,i)=>note===previousNotes[i]))return entries;
+    previousNotes=entries;
     notes.innerHTML=entries.map(note=>'<div>'+note+'</div>').join('');
     notes.hidden=!entries.length;
     return entries;
@@ -42,7 +45,7 @@ export function* paginatePaperSection({
     const entries=updateNotes();
     const page={overflow:content.scrollHeight>content.clientHeight+1,html:content.innerHTML,notes:entries,anchor:anchor(firstBlock),spine,chapter,
       ids:Array.from(content.querySelectorAll('[id]'),node=>node.id),text:content.textContent||''};
-    content.replaceChildren();notes.replaceChildren();notes.hidden=true;
+    content.replaceChildren();previousNotes=[];notes.replaceChildren();notes.hidden=true;
     return page;
   }
   for(const [index,source] of Array.from(body.childNodes).entries()){
@@ -74,16 +77,29 @@ export function* paginatePaperSection({
       fragment.append(range.cloneContents());
       return fragment;
     };
+    // Probe near the previous page size before bisecting. Cloning half of a
+    // chapter for every sheet makes long, nested sections quadratic.
+    let estimate=512;
     while(start<points.length){
       let low=start+1,high=points.length,best=start;
+      let middle=Math.min(high,start+estimate);
       while(low<=high){
-        const middle=Math.floor((low+high)/2),candidate=slice(middle);
+        const candidate=slice(middle);
         content.append(candidate);
         const inside=fits();
         candidate.remove();
-        if(inside){best=middle;low=middle+1}else high=middle-1;
+        if(inside){
+          best=middle;
+          low=middle+1;
+          if(high===points.length){
+            middle=Math.min(high,start+2*(middle-start));
+            continue;
+          }
+        }else high=middle-1;
+        middle=Math.floor((low+high)/2);
       }
       const end=best>start?best:start+1;
+      estimate=end-start;
       content.append(slice(end));
       start=end;
       if(end<points.length){const ready=finish();if(ready)yield ready}

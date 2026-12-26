@@ -33,6 +33,16 @@ type Props={
 type PaperSection={body:HTMLElement;anchor:(block:number)=>string;printedPages:PageMarker[]};
 type PaperSource={section:(spine:number)=>Promise<PaperSection>;toc:TocItem[];hrefs:string[];navPath:string};
 type SheetBook={provisional?:boolean;layout:object;complete:boolean;pages:PaperPage[];printedPages:PageMarker[];toc:TocItem[];hrefs:string[];navPath:string};
+// Only a detached, fully paginated EPUB can hand off its sheets. The byte
+// buffer identity changes when the book is edited or evicted by epubBytes.
+type WarmBook={data:ArrayBuffer;source:PaperSource;originals:PaperOriginal[];urls:Map<string,string>;key:string;result:SheetBook};
+let warm:WarmBook|undefined;
+let expiry:number|undefined;
+function releaseWarm(){
+  window.clearTimeout(expiry);
+  if(warm)for(const url of warm.urls.values())URL.revokeObjectURL(url);
+  warm=undefined;
+}
 const compare=new (ePub as any).CFI();
 
 export function EpubPaperReader(props:Props){
@@ -124,6 +134,9 @@ export function EpubPaperReader(props:Props){
   const typography={'--paper-font':readerFontStackFor(book.settings),'--paper-size':fontSize+'px',
     '--paper-leading':lineHeight,'--paper-letter':letterSpacing+'px','--paper-paragraph':paragraphSpacing+'em',
     '--paper-margin':pageMargin+'px','--paper-vertical':verticalMargin+'px','--paper-align':align} as CSSProperties;
+  const layoutKey=JSON.stringify(typography);
+  const completed=useRef<WarmBook|null>(null);
+  const resources=useRef<{data:ArrayBuffer;urls:Map<string,string>}|null>(null);
   const spread=mode==='spread';
   const zoom=book.settings.pdfZoom||1;
   const fit=book.settings.pdfFit||(mode==='scroll'?'width':'page');
@@ -142,7 +155,7 @@ export function EpubPaperReader(props:Props){
   useEffect(()=>{
     let cancelled=false;
     let epub:ReturnType<typeof ePub>|undefined;
-    const imageUrls=new Map<string,string>();
+    let imageUrls=new Map<string,string>();
     async function load(){
       if(markdown){
         const text=props.draftText??new TextDecoder().decode(await window.reader.read(book.id));
@@ -161,6 +174,20 @@ export function EpubPaperReader(props:Props){
       }
       const data=await epubBytes(book);
       if(cancelled)return;
+      if(warm?.data===data){
+        window.clearTimeout(expiry);
+        const cached=warm;
+        warm=undefined;
+        completed.current=cached;
+        imageUrls=cached.urls;
+        resources.current={data,urls:imageUrls};
+        originals.current=cached.originals;
+        live.current.onToc(cached.source.toc);
+        setSource(cached.source);
+        return;
+      }
+      releaseWarm();
+      resources.current={data,urls:imageUrls};
       epub=ePub(data,{replacements:'none'});
       const publication=epub;
       await Promise.all([publication.ready,publication.opened]);
@@ -221,10 +248,10 @@ export function EpubPaperReader(props:Props){
         const doc=original.cloneNode(true) as Document;
         // Only page starts need a fallback CFI. Computing every sibling index
         // before the first paint is quadratic for long, flat chapters.
-        const blocks=original.body.childNodes;
+        const blocks=original.body.childNodes,base=section.cfiBase;
         const anchor=(block:number)=>{
           const node=blocks[block];
-          return node?section.cfiFromElement(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement):`epubcfi(${section.cfiBase}!/4)`;
+          return node?new (ePub as any).CFI(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement,base).toString():`epubcfi(${base}!/4)`;
         };
         for(const element of doc.querySelectorAll('script,style,link,iframe,object,embed'))element.remove();
         const body=document.createElement('div');
@@ -262,7 +289,18 @@ export function EpubPaperReader(props:Props){
       live.current.onToc(toc);
     }
     void load().catch(reportFailure);
-    return()=>{cancelled=true;epub?.destroy();for(const url of imageUrls.values())URL.revokeObjectURL(url)};
+    return()=>{
+      cancelled=true;
+      epub?.destroy();
+      if(completed.current&&completed.current.urls===imageUrls){
+        releaseWarm();
+        warm=completed.current;
+        expiry=window.setTimeout(releaseWarm,120000);
+      }else for(const url of imageUrls.values())URL.revokeObjectURL(url);
+      completed.current=null;
+      resources.current=null;
+      originals.current=[];
+    };
     function reportFailure(error:unknown){
       if(!cancelled){console.warn('Print layout',error);setFailed(true);live.current.onError(t('reader.paperUnavailable'))}
     }
@@ -271,6 +309,16 @@ export function EpubPaperReader(props:Props){
   const previousSource=useRef<object|null>(null);
   useEffect(()=>{
     if(!source)return;
+    const cached=completed.current;
+    if(cached&&cached.source===source&&cached.key===layoutKey){
+      const restored=findAnchor(cached.result.pages,location.current);
+      current.current=restored;
+      setIndex(restored);
+      setResult(cached.result);
+      live.current.onTocCurrent?.(cached.result.pages[restored]?.tocHref??null);
+      live.current.onReady();
+      return;
+    }
     const delay=previousSource.current===source?120:0;
     previousSource.current=source;
     let cancelled=false;
@@ -302,13 +350,20 @@ export function EpubPaperReader(props:Props){
         if(!pages.length||cancelled)return;
         if(!shown){
           const restored=markdown?pageAtTextOffset(pages,savedOffset):findAnchor(pages,location.current);
+          if(previewVisible&&pendingPage.current!==null){
+            pendingPage.current=restored+(pendingPage.current-current.current);
+          }
           current.current=restored;setIndex(restored);
           live.current.onTocCurrent?.(pages[restored]?.tocHref??null);
           shown=true;
           live.current.onReady();
         }
         lastCommit=performance.now();
-        setResult({layout:generation,complete,pages:pages.slice(),printedPages:printedPages.slice(),toc,hrefs,navPath});
+        const snapshot={layout:generation,complete,pages:pages.slice(),printedPages:printedPages.slice(),toc,hrefs,navPath};
+        if(complete&&resources.current&&source){
+          completed.current={...resources.current,originals:originals.current,source,key:layoutKey,result:snapshot};
+        }
+        setResult(snapshot);
       }
       let savedSpine=0;
       try{if(location.current.startsWith('epubcfi('))savedSpine=new (ePub as any).CFI(location.current).spinePos||0}catch{}
@@ -327,14 +382,17 @@ export function EpubPaperReader(props:Props){
       indexHeadings(toc);
       const provisional=!!hrefs[savedSpine]&&savedSpine>0;
       const provisionalLayout={};
-      let previewVisible=false;
+      let previewVisible=false,previewStart=0;
       function showPreview(){
-      const restored=findAnchor(pages,location.current);
-      current.current=restored;setIndex(restored);
-      live.current.onTocCurrent?.(pages[restored]?.tocHref??null);
-      live.current.onReady();
-      setResult({provisional:true,layout:provisionalLayout,complete:false,pages:pages.slice(),printedPages:printedPages.slice(),toc,hrefs,navPath});
-      previewVisible=true;
+        if(!previewVisible){
+          const restored=findAnchor(pages,location.current);
+          current.current=restored;setIndex(restored);
+          live.current.onTocCurrent?.(pages[restored]?.tocHref??null);
+          live.current.onReady();
+          previewStart=pages.length;
+          previewVisible=true;
+        }
+        setResult({provisional:true,layout:provisionalLayout,complete:false,pages:pages.slice(),printedPages:printedPages.slice(),toc,hrefs,navPath});
       }
       let chapter='',tocHref:string|undefined;
       const sections=hrefs.map((href,spine)=>({href,spine,preview:false}));
@@ -407,11 +465,9 @@ export function EpubPaperReader(props:Props){
             ?(page.textOffset??0)>=savedOffset
             :spine>=savedSpine&&(!location.current.startsWith('epubcfi(')||spine>savedSpine||compare.compare(page.anchor,location.current)>=0);
           if(preview){
-            if(reachedSavedPosition){
-              showPreview();
-              await pause();
-              break;
-            }
+            // Keep forward navigation usable while earlier chapters paginate.
+            if(!previewVisible&&reachedSavedPosition)showPreview();
+            if(previewVisible&&pages.length>=previewStart+8)break;
             await pause();
             continue;
           }
@@ -423,7 +479,7 @@ export function EpubPaperReader(props:Props){
           await pause();
         }
         if(preview){
-          if(!previewVisible&&pages.length)showPreview();
+          if(pages.length&&pages.length!==previewStart)showPreview();
         }
         await pause();
       }
@@ -435,7 +491,7 @@ export function EpubPaperReader(props:Props){
       if(!cancelled){console.warn('Print pagination',error);setFailed(true);live.current.onError(t('reader.paperUnavailable'))}
     }),delay);
     return()=>{cancelled=true;window.clearTimeout(timer)};
-  },[source,fontSize,lineHeight,letterSpacing,paragraphSpacing,pageMargin,verticalMargin,align,family]);
+  },[source,layoutKey,fontSize,lineHeight,letterSpacing,paragraphSpacing,pageMargin,verticalMargin,align,family]);
 
   // Whole CSS pixels keep the virtual spacer in step with rendered sheets.
   const sheetHeight=Math.round(PAPER_HEIGHT*scale);
