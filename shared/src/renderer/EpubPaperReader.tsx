@@ -651,7 +651,7 @@ export function EpubPaperReader(props:Props){
       const horizontal=Math.abs(event.deltaX)>Math.abs(event.deltaY);
       const delta=horizontal?event.deltaX:event.deltaY;
       if(!delta)return;
-      const inner=(event.target as Element)?.closest<HTMLElement>('.paper-content-overflow,.paper-notes');
+      const inner=(event.target as Element)?.closest<HTMLElement>('.paper-content-overflow');
       if(!horizontal&&inner&&(delta>0?inner.scrollTop+inner.clientHeight<inner.scrollHeight-1:inner.scrollTop>0))return;
       const offset=horizontal?container!.scrollLeft:container!.scrollTop;
       const limit=horizontal?container!.scrollWidth-container!.clientWidth:container!.scrollHeight-container!.clientHeight;

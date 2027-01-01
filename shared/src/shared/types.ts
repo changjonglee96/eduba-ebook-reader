@@ -93,8 +93,11 @@ export function effectiveBookStyle(book:Book):Book{
 export function mergeBookStyle(book:Book,patch:Partial<Settings>,prefs?:ReaderDefaults):Settings{
   const settings=book.settings;
   if(book.format!=='epub'&&book.format!=='md')return {...settings,...patch};
-  if(patch.epubPageStyle)return {...settings,...patch,
-    paperSettings:settings.paperSettings??(settings.epubPageStyle==='pdf'?paperSettingsOf(settings):pdfModeSettings(defaults,defaults.mode,prefs))};
+  if(patch.epubPageStyle){
+    const paper=settings.paperSettings??(settings.epubPageStyle==='pdf'?paperSettingsOf(settings):pdfModeSettings(defaults,defaults.mode,prefs));
+    const enteringFromEpub=book.format==='epub'&&settings.epubPageStyle!=='pdf'&&patch.epubPageStyle==='pdf';
+    return {...settings,...patch,paperSettings:enteringFromEpub?{...paper,pdfFit:'page',pdfZoom:1}:paper};
+  }
   if(settings.epubPageStyle!=='pdf')return {...settings,...patch};
   const {tocExpanded,...reading}=patch;
   return {...settings,...(tocExpanded!==undefined?{tocExpanded}:{}),

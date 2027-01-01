@@ -42,15 +42,60 @@ export function* paginatePaperSection({
   }
   function fits(){
     updateNotes();
-    return content.scrollHeight<=content.clientHeight+1;
+    return content.clientHeight>0&&content.scrollHeight<=content.clientHeight+1;
   }
-  function finish(){
+  function* finish():Generator<PaperPage>{
     if(!content.hasChildNodes())return;
     const entries=updateNotes();
     const page={overflow:content.scrollHeight>content.clientHeight+1,html:content.innerHTML,notes:entries,anchor:anchor(firstBlock),spine,chapter,
       ids:Array.from(content.querySelectorAll('[id]'),node=>node.id),text:content.textContent||''};
-    content.replaceChildren();previousNotes=[];notes.replaceChildren();notes.hidden=true;
-    return page;
+    try{
+      yield* withNotes(page,entries);
+    }finally{
+      content.replaceChildren();previousNotes=[];notes.replaceChildren();notes.hidden=true;
+    }
+  }
+  function* withNotes(page:PaperPage,entries:string[]):Generator<PaperPage>{
+    // Only an indivisible reference with an exceptionally long note needs
+    // continuation sheets. Normal notes already displace the body via flex.
+    if(entries.length&&(page.overflow||!content.clientHeight)){
+      notes.hidden=true;
+      const height=content.clientHeight;
+      const reserved=Math.min(height,content.scrollHeight);
+      notes.hidden=false;
+      const gap=parseFloat(getComputedStyle(notes).marginTop)||0;
+      const pending=Array.from(notes.children);
+      notes.replaceChildren();
+      let sheet=page;
+      let available=height-reserved-gap;
+      while(pending.length){
+        const row=pending[0];
+        notes.append(row);
+        if(notes.offsetHeight<=available){pending.shift();continue}
+        const body=row.lastElementChild!;
+        const rest=splitNote(body,()=>notes.offsetHeight<=available);
+        if(rest){
+          const next=row.cloneNode(false) as Element;
+          next.append(row.firstElementChild!.cloneNode(true),rest);
+          pending[0]=next;
+        }else if(sheet===page||notes.childElementCount>1)row.remove();
+        else pending.shift(); // Ensure progress even for an indivisible object.
+        sheet.notes=Array.from(notes.children,node=>node.innerHTML);
+        if(sheet===page){
+          notes.hidden=!sheet.notes.length;
+          sheet.overflow=content.scrollHeight>content.clientHeight+1;
+          notes.hidden=false;
+        }
+        yield sheet;
+        notes.replaceChildren();
+        available=height-gap;
+        sheet={...page,html:'',text:'',ids:[],notes:[],overflow:false};
+      }
+      if(notes.childElementCount){
+        sheet.notes=Array.from(notes.children,node=>node.innerHTML);
+        yield sheet;
+      }
+    }else yield page;
   }
   for(const [index,source] of Array.from(body.childNodes).entries()){
     if(performance.now()-checkpoint>8){yield null;checkpoint=performance.now()}
@@ -64,7 +109,7 @@ export function* paginatePaperSection({
     const splitHere=markdown&&content.hasChildNodes()&&source instanceof Element&&
       source.matches('p,blockquote,ol,ul')&&!source.querySelector('table,pre,figure,img,svg');
     if(!splitHere&&content.hasChildNodes()){
-      const ready=finish();if(ready)yield ready;
+      yield* finish();
       firstBlock=index;
       content.append(node);
       if(fits())continue;
@@ -75,7 +120,7 @@ export function* paginatePaperSection({
     // Preserve tables and illustrations as a unit. The sheet can scroll internally
     // if a single indivisible block is taller than its printable area.
     if(points.length<2||source.matches('table,pre,svg,figure')){
-      const ready=finish();if(ready)yield ready;
+      yield* finish();
       firstBlock=index;
       content.append(node);
       continue;
@@ -92,6 +137,13 @@ export function* paginatePaperSection({
       const fragment=source.cloneNode(false) as Element;
       if(start>=0)fragment.removeAttribute('id');
       fragment.append(range.cloneContents());
+      // A range starting at the end of a reference retains an empty wrapper.
+      // It must not bring the entire footnote onto the following sheet again.
+      if(start>=0&&lookup.size){
+        for(const mark of fragment.querySelectorAll('[data-paper-note]')){
+          if(!mark.textContent&&!mark.childElementCount)mark.remove();
+        }
+      }
       if(markdown&&start>=0&&source.matches('ol,ul')){
         const first=fragment.firstElementChild;
         const previous=points[start].node.parentElement?.closest('li');
@@ -161,7 +213,7 @@ export function* paginatePaperSection({
         middle=Math.floor((low+high)/2);
       }
       if(best===start&&content.hasChildNodes()){
-        const ready=finish();if(ready)yield ready;
+        yield* finish();
         firstBlock=index;
         continue;
       }
@@ -171,10 +223,45 @@ export function* paginatePaperSection({
       content.append(slice(end));
       start=end;
       if(end<points.length){
-        const ready=finish();if(ready)yield ready;
+        yield* finish();
         firstBlock=index;
       }
     }
   }
-  const ready=finish();if(ready)yield ready;
+  yield* finish();
+}
+
+// Keep inline formatting and split only at grapheme boundaries.
+function splitNote(body:Element,fits:()=>boolean){
+  const original=body.cloneNode(true) as Element;
+  const walker=document.createTreeWalker(original,NodeFilter.SHOW_TEXT);
+  const boundaries:{node:Node;offset:number}[]=[];
+  const segmenter=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+  while(walker.nextNode()){
+    const node=walker.currentNode as Text;
+    for(const {index,segment} of segmenter.segment(node.data)){
+      boundaries.push({node,offset:index+segment.length});
+    }
+  }
+  const range=document.createRange();
+  range.selectNodeContents(original);
+  function prefix(i:number){
+    const {node,offset}=boundaries[i];
+    range.setEnd(node,offset);
+    body.replaceChildren(range.cloneContents());
+  }
+  let low=0,high=boundaries.length-2;
+  while(low<=high){
+    const mid=Math.floor((low+high)/2);
+    prefix(mid);
+    if(fits())low=mid+1;
+    else high=mid-1;
+  }
+  if(high<0){body.replaceChildren(...original.childNodes);return}
+  prefix(high);
+  range.collapse(false);
+  range.setEnd(original,original.childNodes.length);
+  const rest=original.cloneNode(false) as Element;
+  rest.append(range.cloneContents());
+  return rest;
 }

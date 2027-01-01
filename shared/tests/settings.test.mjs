@@ -42,6 +42,11 @@ const {effectiveBookStyle,mergeBookStyle,MIN_PDF_ZOOM}=require(out);
 for(const format of ['epub','md']){
   const original={format,settings:normalizeSettings({mode:'single',theme:'dark',latinFontFamily:'Georgia',backdrop:'black'})};
   const paper={...original,settings:mergeBookStyle(original,{epubPageStyle:'pdf'})};
+  if(format==='epub')check(paper.settings.paperSettings.pdfFit==='page'&&paper.settings.paperSettings.pdfZoom===1,'EPUB enters PDF at fit height');
+  const wide=mergeBookStyle(paper,{pdfFit:'width',pdfZoom:1.5,mode:'scroll'});
+  const back=mergeBookStyle({format,settings:wide},{epubPageStyle:'epub'});
+  const again=mergeBookStyle({format,settings:back},{epubPageStyle:'pdf'}).paperSettings;
+  check(again.mode==='scroll'&&again.pdfFit===(format==='epub'?'page':'width')&&again.pdfZoom===(format==='epub'?1:1.5),'Only EPUB resets fit and zoom on re-entry');
   const changed={...paper,settings:normalizeSettings(mergeBookStyle(paper,{mode:'spread',latinFontFamily:'Times New Roman',pdfZoom:MIN_PDF_ZOOM}))};
   const effective=effectiveBookStyle(changed).settings;
   check(effective.mode==='spread'&&effective.latinFontFamily==='Times New Roman'&&effective.pdfZoom===.2&&effective.theme==='white','PDF style persists its own layout, font and zoom');
